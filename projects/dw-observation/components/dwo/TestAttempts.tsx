@@ -41,7 +41,13 @@ export default function TestAttempts({ rows }: { rows: TestAttempt[] }) {
             {([r.gwc,r.feed,r.ui,r.integrated] as const).map((v,i)=>
               <td style={{padding:"8px",fontWeight:600,color:colors[v]}} key={i}>{v}</td>)}
             <td>{r.evidence_refs.length ? <details><summary>{r.evidence_refs.length} refs</summary>
-              {r.evidence_refs.map((ref,i)=><div key={i}><code>{ref}</code></div>)}</details> : "—"}</td>
+              {r.evidence_refs.map((ref,i)=><div key={i}><code>{ref}</code></div>)}</details> : "—"}
+              {r.previousAttempt && <details>
+                <summary>Previous attempt {r.previousAttempt.attempt_id} · {r.previousAttempt.integrated}</summary>
+                <div><code>GWC {r.previousAttempt.gwc_sha} · DWO {r.previousAttempt.dwo_sha}</code></div>
+                {r.previousAttempt.evidence_refs.map((ref, i) => <div key={i}><code>{ref}</code></div>)}
+              </details>}
+            </td>
           </tr>)}</tbody>
         </table>
       </div>}

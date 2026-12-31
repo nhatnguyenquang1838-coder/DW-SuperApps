@@ -148,6 +148,16 @@ it("keeps failed attempts and excludes stale, missing or contradictory PASS evid
     previous_attempt_id:null,gwc_sha,dwo_sha,gwc:"PASS",feed:"PASS",ui:"FAIL",integrated:"FAIL",evidence_refs:["trace-1"]};
   const fixed = {...failed,attempt_id:"2",previous_attempt_id:"1",ui:"PASS",integrated:"PASS",evidence_refs:["trace-2"]};
   assert.deepEqual(selectAttempts([failed,fixed],model,dwo_sha).map(r=>r.integrated),["FAIL","PASS"]);
+  const red = {...failed,dwo_sha:"c".repeat(40)};
+  const green = selectAttempts([red,fixed],model,dwo_sha);
+  assert.equal(green.length,1);
+  assert.equal(green[0].previousAttempt?.integrated,"FAIL");
+  assert.equal(green[0].previousAttempt?.dwo_sha,red.dwo_sha);
+  assert.deepEqual(selectAttempts([fixed],model,dwo_sha),[]);
+  assert.deepEqual(selectAttempts([{...red,previous_attempt_id:"2"},fixed],model,dwo_sha),[]);
+  assert.deepEqual(selectAttempts([{...red,evidence_refs:[]},fixed],model,dwo_sha),[]);
+  assert.deepEqual(selectAttempts([red,red,fixed],model,dwo_sha),[]);
+
   for (const rows of [[fixed,fixed],[{...fixed,mode:"FIXTURE"}],[{...fixed,evidence_refs:[]}],
     [{...fixed,ui:"FAIL"}],[{...fixed,dwo_sha:gwc_sha}],[{...fixed,run_id:"different"}]]) {
     assert.deepEqual(selectAttempts(rows,model,dwo_sha),[]);
