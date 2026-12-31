@@ -1,3 +1,4 @@
+import { attachRelations, readRealRelations } from "@/lib/dwo/realRelations";
 import { realRuntimeAdapter } from "@/lib/runtime/adapters/realRuntimeAdapter";
 import { readQualificationProjection } from "@/lib/dwo/qualificationRead";
 
@@ -5,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: { runId: string } }) {
   // Same publishable-key/RLS reader as the real workspace. Never return raw records.
-  const model = await realRuntimeAdapter(params.runId);
+  const model = attachRelations(await realRuntimeAdapter(params.runId), await readRealRelations());
   const headers = { "Cache-Control": "private, no-store" };
   if (model.projectionStatus !== "AVAILABLE") {
     return Response.json({ unavailable: true }, { status: 503, headers });

@@ -9,6 +9,7 @@
 // When the real source is unavailable, FAIL CLOSED: UNAVAILABLE,
 // never an empty list masquerading as healthy.
 
+import { readRealRelations } from "@/lib/dwo/realRelations";
 import { readRealSummaries } from "@/lib/taskRead";
 import { isLocalFixturePreview } from "@/lib/dwo/requestDataSource";
 import type { TaskResolutionStatus } from "@/lib/taskTypes";
@@ -47,11 +48,7 @@ export default async function TasksPage() {
     return DevTasksPage();
   }
 
-  // No canonical TaskRunRelationRecord provider is configured in this source
-  // tree. Keep real mode explicitly unavailable rather than seeding it with
-  // development fixture records; a live provider can be injected here without
-  // changing the fixture-only simulation route.
-  const summaries = await readRealSummaries([]);
+  const summaries = await readRealSummaries(await readRealRelations());
   const sourceAvailable = summaries.length > 0;
 
   return (

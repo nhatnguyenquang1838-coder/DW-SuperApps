@@ -168,10 +168,15 @@ export default function UnifiedRunWorkspace({
   );
 
   const handleSelectNode = useCallback((nodeId: string) => {
+    if (model.mode === "LIVE" && model.relationRevisionId && nodeId !== model.runId &&
+        !model.nodes.some(n => n.id === nodeId)) {
+      window.location.assign("/runs/" + encodeURIComponent(nodeId));
+      return;
+    }
     setSelection({ kind: "node", id: nodeId });
     const ix = model.orderedSteps.findIndex((s) => s.nodeId === nodeId);
     if (!controlled && ix >= 0) setCursor(ix);
-  }, [model.orderedSteps, controlled]);
+  }, [model, controlled]);
 
   const handleOpenArtifact = useCallback((path: string, kind: string) => {
     if (kind !== "artifact") return;

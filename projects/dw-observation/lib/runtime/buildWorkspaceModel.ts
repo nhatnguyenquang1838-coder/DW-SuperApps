@@ -1,3 +1,4 @@
+import { attachRelations, readRealRelations } from "@/lib/dwo/realRelations";
 // Data-source dispatch for the UnifiedRunWorkspace model.
 //
 // Extracted from app/runs/[runId]/page.tsx so it can be unit-tested WITHOUT
@@ -173,6 +174,6 @@ export async function buildWorkspaceModel(
 
   if (!detail.run) return onMissing();
 
-  const model = await realRuntimeAdapter(runId, detail);
+  const model = attachRelations(await realRuntimeAdapter(runId, detail), await readRealRelations());
   return { model, mode: "LIVE" };
 }

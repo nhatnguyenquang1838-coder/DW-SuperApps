@@ -7,6 +7,7 @@
 // Read-only. Grants no effect capability.
 
 import Link from "next/link";
+import { readRealRelations } from "@/lib/dwo/realRelations";
 import { resolveTask } from "@/lib/taskRead";
 import { isLocalFixturePreview } from "@/lib/dwo/requestDataSource";
 import { readServerRunList } from "@/lib/serverRunRead";
@@ -30,10 +31,7 @@ export default async function TaskRunsPage({ params }: { params: { taskId: strin
 
   const taskRef = decodeURIComponent(params.taskId);
 
-  // Resolve task only through the canonical real relation source. This source
-  // is currently not configured, so the resolver returns UNAVAILABLE rather
-  // than consuming development fixtures or guessing membership.
-  const task = await resolveTask(taskRef, "real", []);
+  const task = await resolveTask(taskRef, "real", await readRealRelations());
 
   // Hydrate matching runs from the same real server read boundary. If the
   // canonical relation source is unavailable, do not query fixture-backed views.

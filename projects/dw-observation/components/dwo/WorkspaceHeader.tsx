@@ -36,6 +36,9 @@ export default function WorkspaceHeader({
       <div className="dwo-ws-header-left">
         <h1 className="dwo-ws-title">{model.runId}</h1>
         <span className="dwo-ws-badge" data-mode={mode}>{mode === "LIVE" ? currentLabel : modeLabel[mode]}</span>
+        {model.taskRef && model.relationRevisionId && <a href={"/tasks/" + encodeURIComponent(model.taskRef) + "/runs"}>
+          {model.taskRef} · {model.relationRevisionId}
+        </a>}
         <span className="dwo-ws-status">{model.status}</span>
         {model.mode !== "SIMULATED" && model.gate && (
           <div data-testid="native-run-state">

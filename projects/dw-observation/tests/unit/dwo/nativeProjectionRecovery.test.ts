@@ -109,3 +109,21 @@ it("does not pass earlier nodes on gate changes or treat G6 entry as acceptance"
   assert.equal(m.gateState, "ACTIVE");
   assert.notEqual(m.status, "ACCEPTED");
 });
+
+import { attachRelations } from "@/lib/dwo/realRelations";
+it("renders a declared depth-four relation and rejects conflicts, cycles and atomic parents", async () => {
+  const model = await realRuntimeAdapter("R",sample());
+  const leaf = {id:"leaf",parent:"C",atomic:true,children:[]};
+  const hierarchy = {id:"R",parent:null,atomic:false,children:[
+    {id:"A",parent:"R",atomic:false,children:[
+      {id:"B",parent:"A",atomic:false,children:[{id:"C",parent:"B",atomic:false,children:[leaf]}]}
+    ]}
+  ]};
+  const row = {taskRef:"T",rootRunIds:["R"],relationRevisionId:"rel-1",sourceSystem:"gwc",
+    sourceRecordId:"s",sourceDigest:"sha256:"+"a".repeat(64),durablePosition:2,supersedesRevisionId:null,hierarchy};
+  assert.deepEqual(attachRelations(model,[row]).hierarchy,hierarchy);
+  assert.equal(attachRelations(model,[row,{...row,rootRunIds:["other"]}]).taskRef,null);
+  assert.equal(attachRelations(model,[{...row,hierarchy:{...hierarchy,atomic:true}}]).hierarchy,null);
+  leaf.id="R";
+  assert.equal(attachRelations(model,[row]).hierarchy,null);
+});
