@@ -43,7 +43,7 @@ export default function CurrentRunWorkspace({ initial, qualification, attempts }
         if (disposed || ticket !== revision) return;
         if (next.model.runId !== runId || next.qualification.runId !== runId) throw new Error("run mismatch");
         const state = workspaceSync(next.model, connected, required);
-        if ((next.model.observedOrdinal ?? 0) >= required) {
+        if (state !== "GAP" && (next.model.observedOrdinal ?? 0) >= required) {
           required = next.model.observedOrdinal ?? required;
           setSnapshot(next);
         }

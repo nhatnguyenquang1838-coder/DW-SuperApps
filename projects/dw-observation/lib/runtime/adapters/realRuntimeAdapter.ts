@@ -128,7 +128,16 @@ export async function realRuntimeAdapter(
     }
   }
 
-  const latest = history.events[history.events.length - 1];
+  // Cursor order spans publishers. Only the GWC stream owns the GWC fields.
+  const stream = history.events.filter(event => event.run_id === runId);
+  const tip = stream[stream.length - 1];
+  const latest = stream.slice().reverse().find(event => event.source_system === "gwc");
+  const payload = detail.run.payload as { last_source_sequence?: unknown } | null;
+  const declared = payload?.last_source_sequence;
+  // A page limit or a commit between the separate summary and event queries
+  // can produce a mixed snapshot. Keep the gap visible until the next read.
+  const drift = declared !== undefined && declared !== latest?.sequence;
+  const inconsistent = drift || stream.length !== history.events.length;
   return {
     runId,
     authorityState: "UNKNOWN",
@@ -147,8 +156,8 @@ export async function realRuntimeAdapter(
     canonicalHistoryAvailable: detail.canonicalHistoryAvailable,
     projectionStatus: detail.projectionStatus,
     // A server snapshot has no transport readiness evidence.
-    projectionSyncState: history.degraded ? "DEGRADED" : history.events.length ? "SYNCING" : "GAP",
-    observedOrdinal: latest?.projection_ordinal,
-    sourceDigest: readLifecycle(latest?.source_digest),
+    projectionSyncState: history.degraded ? "DEGRADED" : inconsistent || !tip ? "GAP" : "SYNCING",
+    observedOrdinal: tip?.projection_ordinal,
+    sourceDigest: readLifecycle((latest ?? tip)?.source_digest),
   };
 }

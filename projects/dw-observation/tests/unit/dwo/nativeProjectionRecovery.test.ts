@@ -141,3 +141,28 @@ it("keeps failed attempts and excludes stale, missing or contradictory PASS evid
     assert.deepEqual(selectAttempts(rows,model,dwo_sha),[]);
   }
 });
+
+it("binds GWC status and build to the last native event while the cursor follows all sources", async () => {
+  const native = {...sampleRow(3),source_sha:"a".repeat(40),runtime_state:"WAITING"};
+  const other = {...sampleRow(1,"M"),source_system:"tc",event_type:"node_started",
+    projection_ordinal:104,source_sha:"b".repeat(40)};
+  const detail = sample([native,other]);
+  const live = await realRuntimeAdapter("R",detail);
+  const replay = replayToModel(reduceEvents(detail.events),1).model;
+  for (const view of [live,replay]) {
+    assert.equal(view?.observedOrdinal,104);
+    assert.equal(view?.sourceSha,native.source_sha);
+    assert.equal(view?.currentSequence,3);
+    assert.equal(view?.gateState,"WAITING");
+  }
+  assert.equal(workspaceSync(live,true,104),"LIVE");
+});
+
+it("does not report LIVE for a truncated history or an inconsistent read across DB updates", async () => {
+  for (const sequence of [7,9]) {
+    const detail = sample();
+    detail.run = {run_id:"R",payload:{last_source_sequence:sequence}};
+    const model = await realRuntimeAdapter("R",detail);
+    assert.equal(workspaceSync(model,true,108),"GAP");
+  }
+});

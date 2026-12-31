@@ -145,6 +145,8 @@ export function replayToModel(
 
   // Native run-level transitions can have no node.
   const tip = projection.events[projection.events.length - 1];
+  const native = projection.events.slice().reverse().find(event => event.source_system === "gwc");
+  const source = native ?? tip;
   const gateOnly = tip?.source_system === "gwc" && tip.sequence === selectedSequence &&
     (tip.event_type === "RUN_CREATED" || tip.event_type === "RUN_STATE_CHANGED") && !!tip.gate;
   if (!gateOnly && selectedSequence !== null && !orderedSteps.some((s) => s.sequence === selectedSequence)) {
@@ -160,14 +162,14 @@ export function replayToModel(
     nodes,
     edges,
     orderedSteps,
-    currentSequence: selectedSequence,
+    currentSequence: native?.sequence ?? selectedSequence,
     canonicalHistoryAvailable: true,
     projectionStatus: "AVAILABLE",
-    sourceDigest: typeof tip?.source_digest === "string" ? tip.source_digest : null,
-    gate: typeof tip?.gate === "string" ? tip.gate : null,
-    gateState: typeof tip?.runtime_state === "string" ? tip.runtime_state : null,
-    typedNext: typeof tip?.typed_next === "string" ? tip.typed_next : null,
-    sourceSha: typeof tip?.source_sha === "string" ? tip.source_sha : null,
+    sourceDigest: typeof source?.source_digest === "string" ? source.source_digest : null,
+    gate: typeof source?.gate === "string" ? source.gate : null,
+    gateState: typeof source?.runtime_state === "string" ? source.runtime_state : null,
+    typedNext: typeof source?.typed_next === "string" ? source.typed_next : null,
+    sourceSha: typeof source?.source_sha === "string" ? source.source_sha : null,
     observedOrdinal: tip?.projection_ordinal,
     authorityState: "UNKNOWN",
   };

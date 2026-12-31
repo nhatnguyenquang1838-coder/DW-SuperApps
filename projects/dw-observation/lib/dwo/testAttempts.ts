@@ -17,7 +17,8 @@ function id(value: unknown): value is string {
 // Only show outcomes finalized by the independent runner for this exact pair.
 export function selectAttempts(data: unknown, run: UnifiedRunWorkspaceModel, build?: string): TestAttempt[] {
   const sha = /^[a-f0-9]{40}$/;
-  if (!Array.isArray(data) || run.mode !== "LIVE" || !run.sourceSha || !sha.test(run.sourceSha) ||
+  if (!Array.isArray(data) || run.mode !== "LIVE" || run.projectionSyncState === "GAP" ||
+      run.projectionSyncState === "DEGRADED" || !run.sourceSha || !sha.test(run.sourceSha) ||
       !build || !sha.test(build)) return [];
   const attempts: TestAttempt[] = [];
   const unique = new Set<string>();
