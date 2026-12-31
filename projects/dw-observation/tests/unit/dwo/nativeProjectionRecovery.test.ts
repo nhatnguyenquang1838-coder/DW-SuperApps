@@ -127,3 +127,17 @@ it("renders a declared depth-four relation and rejects conflicts, cycles and ato
   leaf.id="R";
   assert.equal(attachRelations(model,[row]).hierarchy,null);
 });
+
+import { selectAttempts } from "@/lib/dwo/testAttempts";
+it("keeps failed attempts and excludes stale, missing or contradictory PASS evidence", async () => {
+  const gwc_sha = "a".repeat(40), dwo_sha = "b".repeat(40);
+  const model = await realRuntimeAdapter("R",sample([{...sampleRow(),source_sha:gwc_sha}]));
+  const failed = {mode:"REAL",campaign_id:"C",case_id:"Q01",run_id:"R",attempt_id:"1",
+    previous_attempt_id:null,gwc_sha,dwo_sha,gwc:"PASS",feed:"PASS",ui:"FAIL",integrated:"FAIL",evidence_refs:["trace-1"]};
+  const fixed = {...failed,attempt_id:"2",previous_attempt_id:"1",ui:"PASS",integrated:"PASS",evidence_refs:["trace-2"]};
+  assert.deepEqual(selectAttempts([failed,fixed],model,dwo_sha).map(r=>r.integrated),["FAIL","PASS"]);
+  for (const rows of [[fixed,fixed],[{...fixed,mode:"FIXTURE"}],[{...fixed,evidence_refs:[]}],
+    [{...fixed,ui:"FAIL"}],[{...fixed,dwo_sha:gwc_sha}],[{...fixed,run_id:"different"}]]) {
+    assert.deepEqual(selectAttempts(rows,model,dwo_sha),[]);
+  }
+});

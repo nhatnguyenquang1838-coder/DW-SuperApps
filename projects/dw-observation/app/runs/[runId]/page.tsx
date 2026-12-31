@@ -1,3 +1,4 @@
+import { readTestAttempts } from "@/lib/dwo/testAttempts";
 // Server Component (Next.js App Router) — UnifiedRunWorkspace shell.
 //
 // REAL mode: reads exact stored run data through the publishable/RLS-compatible
@@ -94,7 +95,7 @@ export default async function RunDetailPage({
       )}
       {recursive ? <RecursiveFixturePlayback model={model} events={scenarioEvents}
         milestones={recursiveScenario.milestones} initialCursor={replaySeq ?? recursiveScenario.initialPrefixCursor} /> : dataSource === "real" && model.mode === "LIVE" ? (
-        <CurrentRunWorkspace key={model.runId} initial={model} qualification={qualificationProjection} />
+        <CurrentRunWorkspace key={model.runId} attempts={await readTestAttempts(model)} initial={model} qualification={qualificationProjection} />
       ) : <UnifiedRunWorkspace
         model={model}
         qualificationProjection={qualificationProjection}

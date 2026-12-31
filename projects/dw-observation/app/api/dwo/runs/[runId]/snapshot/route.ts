@@ -1,3 +1,4 @@
+import { readTestAttempts } from "@/lib/dwo/testAttempts";
 import { attachRelations, readRealRelations } from "@/lib/dwo/realRelations";
 import { realRuntimeAdapter } from "@/lib/runtime/adapters/realRuntimeAdapter";
 import { readQualificationProjection } from "@/lib/dwo/qualificationRead";
@@ -12,5 +13,5 @@ export async function GET(_req: Request, { params }: { params: { runId: string }
     return Response.json({ unavailable: true }, { status: 503, headers });
   }
   const qualification = await readQualificationProjection(params.runId);
-  return Response.json({ model, qualification }, { headers });
+  return Response.json({ model, qualification, attempts: await readTestAttempts(model) }, { headers });
 }

@@ -5,14 +5,17 @@ import { createClient } from "@supabase/supabase-js";
 import type { UnifiedRunWorkspaceModel } from "@/lib/runtime/unifiedRuntime";
 import type { QualificationProjection, ProjectionSyncStatus } from "@/lib/dwo/qualificationProjection";
 import { workspaceSync } from "@/lib/runtime/workspaceSync";
+import type { TestAttempt } from "@/lib/dwo/testAttempts";
+import TestAttempts from "./TestAttempts";
 import UnifiedRunWorkspace from "./UnifiedRunWorkspace";
 
-type Snapshot = { model: UnifiedRunWorkspaceModel; qualification: QualificationProjection };
+type Snapshot = { attempts: TestAttempt[]; model: UnifiedRunWorkspaceModel; qualification: QualificationProjection };
 
-export default function CurrentRunWorkspace({ initial, qualification }: {
+export default function CurrentRunWorkspace({ initial, qualification, attempts }: {
+  attempts: TestAttempt[];
   initial: UnifiedRunWorkspaceModel; qualification: QualificationProjection;
 }) {
-  const [snapshot, setSnapshot] = useState<Snapshot>({ model: initial, qualification });
+  const [snapshot, setSnapshot] = useState<Snapshot>({ model: initial, qualification, attempts });
   const [sync, setSync] = useState<ProjectionSyncStatus>("SYNCING");
   const runId = initial.runId;
 
@@ -79,6 +82,9 @@ export default function CurrentRunWorkspace({ initial, qualification }: {
     };
   }, [runId, initial.observedOrdinal]);
 
-  return <UnifiedRunWorkspace model={{ ...snapshot.model, projectionSyncState: sync }}
-    qualificationProjection={snapshot.qualification} />;
+  return <>
+    <TestAttempts rows={snapshot.attempts} />
+    <UnifiedRunWorkspace model={{ ...snapshot.model, projectionSyncState: sync }}
+    qualificationProjection={snapshot.qualification} />
+  </>;
 }
