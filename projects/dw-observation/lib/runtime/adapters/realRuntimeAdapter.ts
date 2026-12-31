@@ -9,6 +9,7 @@
  * Pure TypeScript — no React import, no DOM access.
  */
 
+import { navigationOrdinals } from "@/lib/runtime/playbackPosition";
 import type {
   UnifiedRuntimeNode,
   UnifiedRuntimeEdge,
@@ -158,6 +159,7 @@ export async function realRuntimeAdapter(
     // A server snapshot has no transport readiness evidence.
     projectionSyncState: history.degraded ? "DEGRADED" : inconsistent || !tip ? "GAP" : "SYNCING",
     observedOrdinal: tip?.projection_ordinal,
+    replayOrdinals: navigationOrdinals(stream),
     sourceDigest: readLifecycle((latest ?? tip)?.source_digest),
   };
 }

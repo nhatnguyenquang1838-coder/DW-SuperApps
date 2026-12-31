@@ -166,3 +166,15 @@ it("does not report LIVE for a truncated history or an inconsistent read across 
     assert.equal(workspaceSync(model,true,108),"GAP");
   }
 });
+
+import { activeStepIndex, navigationOrdinals } from "@/lib/runtime/playbackPosition";
+it("maps the durable ordinal to a step even if sequences start at 8 or repeat", async () => {
+  const history = [sampleRow(8), sampleRow(9), {...sampleRow(8),projection_ordinal:111}];
+  const model = await realRuntimeAdapter("R",sample(history));
+  assert.equal(activeStepIndex(model,0),2);
+  assert.equal(activeStepIndex({...model,observedOrdinal:109},0),1);
+  assert.equal(activeStepIndex({...model,observedOrdinal:110},0),-1);
+  assert.deepEqual(navigationOrdinals(history),[108,109,111]);
+  assert.deepEqual(navigationOrdinals([history[1],history[0]]),[]);
+  assert.deepEqual(navigationOrdinals([history[0],history[0]]),[]);
+});

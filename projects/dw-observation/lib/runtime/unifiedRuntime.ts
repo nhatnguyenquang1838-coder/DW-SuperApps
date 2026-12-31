@@ -80,6 +80,7 @@ export interface UnifiedRunWorkspaceModel {
   edges: UnifiedRuntimeEdge[];
   orderedSteps: Array<{ nodeId: string; sequence: number; ordinal?: number }>;
   observedOrdinal?: number;
+  replayOrdinals?: number[];
   typedNext?: string | null;
   sourceSha?: string | null;
   currentSequence: number | null;

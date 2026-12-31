@@ -55,7 +55,7 @@ export async function buildWorkspaceModel(
     if (snapshot.status === "OK" && snapshot.projection) {
       const replayed = replayToModel(snapshot.projection, snapshot.selectedSequence, "REPLAY");
       if (replayed.model) {
-        return { model: replayed.model, mode: "REPLAY" };
+        return { model: { ...replayed.model, replayOrdinals: snapshot.replayOrdinals }, mode: "REPLAY" };
       }
       // status OK but no model → still fail closed below rather than fabricate.
     }

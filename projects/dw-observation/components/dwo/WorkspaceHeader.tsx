@@ -59,7 +59,7 @@ export default function WorkspaceHeader({
           >
             <option value="LIVE">{currentLabel}</option>
             <option value="REPLAY">Replay</option>
-            <option value="SIMULATED">Fixture preview</option>
+            {fixturePreview && <option value="SIMULATED">Fixture preview</option>}
           </select>
         </label>
         <p className={styles.modeExplanation} data-testid="workspace-mode-explanation" aria-live="polite">{description}</p>

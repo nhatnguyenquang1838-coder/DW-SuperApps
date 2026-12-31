@@ -12,6 +12,7 @@
  */
 
 import { reduceEvents, type ReplayProjection } from "@/lib/replay";
+import { navigationOrdinals } from "@/lib/runtime/playbackPosition";
 import type { ProjectionEvent } from "@/lib/live";
 import { readHistoricalEvents } from "@/lib/serverHistoricalRead";
 import type {
@@ -30,6 +31,7 @@ export interface ReplaySnapshot {
   projection: ReplayProjection | null;
   selectedSequence: number | null;
   totalEvents: number;
+  replayOrdinals?: number[];
 }
 
 /** Select a durable prefix. A sequence shared by multiple sources is ambiguous. */
@@ -70,7 +72,7 @@ export async function getReplaySnapshot(
   if (!prefix) {
     return { status: "REPLAY_POSITION_UNAVAILABLE", projection: null, selectedSequence, totalEvents: canonicalEvents.length };
   }
-  return { status: "OK", projection: reduceEvents(prefix),
+  return { status: "OK", projection: reduceEvents(prefix), replayOrdinals: navigationOrdinals(canonicalEvents),
     selectedSequence: prefix[prefix.length - 1].sequence ?? null, totalEvents: canonicalEvents.length };
 }
 
