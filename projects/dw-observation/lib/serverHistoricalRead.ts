@@ -81,6 +81,8 @@ export function createServerClient(
   // effect of this read.
   const client = createClient(cfg.url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // Recheck the source on every read, including after access is revoked.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
   });
   return { client, backend };
 }
