@@ -19,32 +19,9 @@ import { UNKNOWN } from "@/lib/observatory";
 import { readServerRunDetail, type ServerRunDetailResult } from "@/lib/serverRunRead";
 
 
-/** Map a raw server state string to the closest unified sourceStatus. */
-function mapSourceStatus(state: string | null | undefined): string | null {
-  if (!state) return null;
-  const upper = state.toUpperCase();
-  const vocabulary = new Set([
-    "PENDING", "GRANTED", "DENIED", "EXPIRED", "REVOKED",
-    "NOT_REQUIRED", "UNKNOWN",
-  ]);
-  if (vocabulary.has(upper)) return upper;
-  switch (upper) {
-    case "OPEN":
-    case "ACTIVE":
-      return "PENDING";
-    case "COMPLETED":
-    case "ACCEPTED":
-    case "PASSED":
-      return "GRANTED";
-    case "FAILED":
-      return "DENIED";
-    case "CANCELLED":
-      return "REVOKED";
-    case "BLOCKED":
-      return "BLOCKED";
-    default:
-      return null;
-  }
+// A lifecycle value never supplies a grant or denial.
+function readLifecycle(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
 }
 
 /**
@@ -88,7 +65,8 @@ export async function realRuntimeAdapter(
       family: null,
       nodeType: null,
       authorityBoundary: (gate.boundary as string) ?? null,
-      sourceStatus: mapSourceStatus((gate.state as string) ?? null),
+      sourceStatus: readLifecycle(gate.state),
+      gateState: readLifecycle(gate.state),
       maturity: null,
       declaredGates: [],
       purpose: null,
@@ -111,7 +89,8 @@ export async function realRuntimeAdapter(
       family: (row.family as string) ?? null,
       nodeType: null,
       authorityBoundary: (row.boundary as string) ?? null,
-      sourceStatus: mapSourceStatus((row.state as string) ?? null),
+      sourceStatus: readLifecycle(row.state),
+      gateState: readLifecycle(row.state),
       maturity: null,
       declaredGates: [],
       purpose: null,
@@ -144,7 +123,8 @@ export async function realRuntimeAdapter(
   }
 
   return {
-    runId: (detail.run?.run_id as string) ?? runId,
+    runId,
+    authorityState: "UNKNOWN",
     taskRef: null,
     mode: "LIVE" as WorkspaceMode,
     status: detail.run

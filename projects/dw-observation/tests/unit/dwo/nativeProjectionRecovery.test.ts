@@ -37,3 +37,16 @@ it("joins source IDs within a run and retains repeated node steps", async () => 
   ]);
   assert.equal(m.nodes.length, 2);
 });
+
+it("preserves lifecycle states without deriving authority from execution", async () => {
+  for (const state of ["PASSED","FAILED","ACTIVE","WAITING","BLOCKED","NOT_STARTED"]) {
+    const detail = sample();
+    detail.gates[0].state = state;
+    detail.nodes[0].state = state;
+    const m = await realRuntimeAdapter("R", detail);
+    assert.equal(m.nodes[0].sourceStatus, state);
+    assert.equal(m.nodes[1].sourceStatus, state);
+    assert.equal(m.nodes[0].gateState, state);
+    assert.equal(m.authorityState, "UNKNOWN");
+  }
+});
