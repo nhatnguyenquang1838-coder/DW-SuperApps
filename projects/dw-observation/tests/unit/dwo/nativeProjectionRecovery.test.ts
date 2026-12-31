@@ -27,3 +27,13 @@ it("requires both subscription and a reconciled durable tip", async () => {
   assert.equal(workspaceSync(m, true, 109), "GAP");
   assert.equal(workspaceSync(m, true, 108), "LIVE");
 });
+
+it("joins source IDs within a run and retains repeated node steps", async () => {
+  const m = await realRuntimeAdapter("R", sample([
+    sampleRow(8), sampleRow(9), sampleRow(10, "unbound"), {...sampleRow(11), run_id:"other"},
+  ]));
+  assert.deepEqual(m.orderedSteps, [
+    {nodeId:"R::node::N",sequence:8}, {nodeId:"R::node::N",sequence:9}
+  ]);
+  assert.equal(m.nodes.length, 2);
+});

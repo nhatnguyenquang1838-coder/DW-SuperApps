@@ -130,26 +130,18 @@ export async function realRuntimeAdapter(
   // If the source provides no dependency evidence, edges stay empty.
   // (No DEPENDENCY edges fabricated here — see task SCRUM-820 P3.)
 
-  // --- orderedSteps: durable sequences from canonical events ---
-  const nodeSequence = new Map<string, number>();
+  // One step per source event in DB order. Only materialized nodes can match.
+  const nodeIds = new Set(detail.nodes.map(row => row.node_id));
+  const orderedSteps: UnifiedRunWorkspaceModel["orderedSteps"] = [];
   for (const evt of detail.events) {
-    const nodeId =
-      typeof (evt as { node_id?: unknown }).node_id === "string"
-        ? ((evt as { node_id?: unknown }).node_id as string)
-        : null;
-    if (nodeId && typeof evt.sequence === "number") {
-      const existing = nodeSequence.get(nodeId);
-      if (existing === undefined || evt.sequence > existing) {
-        nodeSequence.set(nodeId, evt.sequence);
-      }
+    if (evt.run_id !== runId || typeof evt.node_id !== "string" || !evt.node_id ||
+        typeof evt.sequence !== "number" || !Number.isSafeInteger(evt.sequence)) continue;
+    const scoped = runId + "::node::" + evt.node_id;
+    const nodeId = evt.source_system === "gwc" && nodeIds.has(scoped) ? scoped : evt.node_id;
+    if (nodeIds.has(nodeId) && nodeId !== UNKNOWN) {
+      orderedSteps.push({ nodeId, sequence: evt.sequence });
     }
   }
-
-  // Only include nodes that have canonical event evidence (fail-closed).
-  const orderedSteps = nodes
-    .filter((n) => n.id !== UNKNOWN && nodeSequence.has(n.id))
-    .map((n) => ({ nodeId: n.id, sequence: nodeSequence.get(n.id)! }))
-    .sort((a, b) => a.sequence - b.sequence);
 
   return {
     runId: (detail.run?.run_id as string) ?? runId,
@@ -167,7 +159,7 @@ export async function realRuntimeAdapter(
     projectionStatus: detail.projectionStatus,
     // A server snapshot has no transport readiness evidence.
     projectionSyncState: detail.events.length ? "SYNCING" : "GAP",
-    observedOrdinal: detail.events.at(-1)?.projection_ordinal,
+    observedOrdinal: detail.events[detail.events.length - 1]?.projection_ordinal,
     sourceDigest: null,
   };
 }
