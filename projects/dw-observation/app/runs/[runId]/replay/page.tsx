@@ -32,6 +32,10 @@ export default async function RunReplayRedirect({
     redirect(`/runs/${encodeURIComponent(params.runId)}?mode=live`);
   }
 
+  const ordinal = result.events[result.events.length - 1].projection_ordinal;
+  if (Number.isSafeInteger(ordinal)) {
+    redirect("/runs/" + encodeURIComponent(params.runId) + "?mode=replay&ordinal=" + ordinal);
+  }
   const sequences = result.events
     .map((e) => (typeof e.sequence === "number" ? e.sequence : -1))
     .filter((s) => s >= 0);

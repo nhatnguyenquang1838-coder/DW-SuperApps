@@ -25,6 +25,7 @@ import { loadFixtureQualificationReceipt, fixtureReceiptToProjection } from "@/l
 import { deriveCurrentFixtureSubjectDigest } from "@/lib/dwo/currentFixtureSubject";
 import { createFixtureReplaySession } from "@/lib/dwo/fixtureReplaySession";
 import { fixturePackForRun } from "@/lib/dwo/fixturePreviewCatalog";
+import { unknownQualificationProjection } from "@/lib/dwo/qualificationProjection";
 import type { QualificationProjection } from "@/lib/dwo/qualificationProjection";
 import Link from "next/link";
 import recursiveScenario from '@/dwo-v2/fixtures/DWO-WORK-DEMO-V1/recursive-scenario.json';
@@ -35,7 +36,7 @@ export default async function RunDetailPage({
   searchParams,
 }: {
   params: { runId: string };
-  searchParams: { mode?: string; seq?: string };
+  searchParams: { mode?: string; seq?: string; ordinal?: string };
 }) {
   const fixtureMode = isLocalFixturePreview();
   const dataSource =
@@ -44,16 +45,19 @@ export default async function RunDetailPage({
     : "real";
 
   // Parse replay query params (Next.js 14.2.5 — synchronous searchParams).
-  const replaySeq =
-    searchParams.mode === "replay" && searchParams.seq
-      ? parseInt(searchParams.seq, 10)
-      : undefined;
+  const byOrdinal = dataSource === "real" && searchParams.ordinal !== undefined;
+  const position = byOrdinal ? searchParams.ordinal : searchParams.seq;
+  const replaySeq = searchParams.mode === "replay" && position !== undefined
+    ? (/^[0-9]+$/.test(position) ? Number(position) : -1)
+    : undefined;
 
   // Build the unified model from the selected data source.
   const { model } = await buildWorkspaceModel(
     params.runId,
     dataSource,
-    replaySeq
+    replaySeq,
+    undefined,
+    byOrdinal
   );
 
   const qualificationProjection: QualificationProjection = fixtureMode
@@ -62,7 +66,9 @@ export default async function RunDetailPage({
         loadFixtureQualificationReceipt(params.runId),
         deriveCurrentFixtureSubjectDigest(params.runId),
       )
-    : await readQualificationProjection(params.runId);
+    : model.mode === "REPLAY"
+      ? unknownQualificationProjection(params.runId, "HISTORICAL_RECEIPT_NOT_BOUND")
+      : await readQualificationProjection(params.runId);
   const fixtureReplay = fixtureMode ? createFixtureReplaySession(params.runId) : null;
   const recursive = fixtureMode && params.runId === recursiveScenario.rootRunId;
   const scenarioEvents = recursive

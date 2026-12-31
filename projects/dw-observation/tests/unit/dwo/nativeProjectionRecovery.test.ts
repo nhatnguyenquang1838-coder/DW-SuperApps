@@ -33,7 +33,7 @@ it("joins source IDs within a run and retains repeated node steps", async () => 
     sampleRow(8), sampleRow(9), sampleRow(10, "unbound"), {...sampleRow(11), run_id:"other"},
   ]));
   assert.deepEqual(m.orderedSteps, [
-    {nodeId:"R::node::N",sequence:8}, {nodeId:"R::node::N",sequence:9}
+    {nodeId:"R::node::N",sequence:8,ordinal:108}, {nodeId:"R::node::N",sequence:9,ordinal:109}
   ]);
   assert.equal(m.nodes.length, 2);
 });
@@ -78,4 +78,23 @@ it("preserves legacy gate and node outcomes", () => {
     {...sampleRow(9), event_type:"node_completed",outcome:"done"}]);
   assert.equal(p.gates["UR.G2"].status, "passed");
   assert.equal(p.nodes.N.status, "done");
+});
+
+it("keeps independent steps at the same source sequence in durable order", () => {
+  const mixed = [sampleRow(1),sampleRow(2),{...sampleRow(1,"M"),source_system:"tc",
+    event_type:"node_started",projection_ordinal:103}];
+  const model = replayToModel(reduceEvents(mixed),1).model;
+  assert.deepEqual(model?.orderedSteps.map(s => s.nodeId),["N","N","M"]);
+});
+
+import { replayPrefix } from "@/lib/runtime/replay";
+it("selects only a contiguous prefix, rejecting ambiguous legacy links", () => {
+  const rows = [sampleRow(1),sampleRow(2),{...sampleRow(1),source_system:"tc",projection_ordinal:103}];
+  assert.deepEqual(replayPrefix(rows,101),rows.slice(0,1));
+  assert.deepEqual(replayPrefix(rows,102),rows.slice(0,2));
+  assert.deepEqual(replayPrefix(rows,103),rows);
+  assert.equal(replayPrefix(rows,1,false),null);
+  assert.equal(replayPrefix(rows,104),null);
+  assert.equal(replayPrefix(rows,-1),null);
+  assert.equal(replayPrefix(rows,2.1),null);
 });

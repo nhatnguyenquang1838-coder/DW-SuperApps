@@ -118,7 +118,7 @@ export async function realRuntimeAdapter(
     const scoped = runId + "::node::" + evt.node_id;
     const nodeId = evt.source_system === "gwc" && nodeIds.has(scoped) ? scoped : evt.node_id;
     if (nodeIds.has(nodeId) && nodeId !== UNKNOWN) {
-      orderedSteps.push({ nodeId, sequence: evt.sequence });
+      orderedSteps.push({ nodeId, sequence: evt.sequence, ordinal: evt.projection_ordinal });
     }
   }
 

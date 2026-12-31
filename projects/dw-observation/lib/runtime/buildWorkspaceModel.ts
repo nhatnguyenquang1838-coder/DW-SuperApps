@@ -45,11 +45,12 @@ export async function buildWorkspaceModel(
   runId: string,
   dataSource: WorkspaceDataSource,
   replaySeq?: number,
-  onMissing: () => never = () => notFound()
+  onMissing: () => never = () => notFound(),
+  byOrdinal = false,
 ): Promise<BuiltWorkspace> {
   // ---------- REPLAY mode ----------
   if (replaySeq !== undefined && dataSource === "real") {
-    const snapshot = await getReplaySnapshot(runId, replaySeq);
+    const snapshot = await getReplaySnapshot(runId, replaySeq, undefined, byOrdinal);
     if (snapshot.status === "OK" && snapshot.projection) {
       const replayed = replayToModel(snapshot.projection, snapshot.selectedSequence, "REPLAY");
       if (replayed.model) {

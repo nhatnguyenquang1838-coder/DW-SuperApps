@@ -60,7 +60,7 @@ export default function UnifiedRunWorkspace({
           ? "DEGRADED"
           : "GAP"
   );
-  const [cursor, setCursor] = useState(replayCursor ?? 0);
+  const [cursor, setCursor] = useState(replayCursor ?? (model.mode === "REPLAY" ? Math.max(0, model.orderedSteps.length - 1) : 0));
   const [followCursor, setFollowCursor] = useState(true);
   const [selection, setSelection] = useState<{
     kind: "run" | "gate" | "node";
@@ -154,13 +154,17 @@ export default function UnifiedRunWorkspace({
       stopPlay();
       const clamped = Math.max(0, Math.min(controlled ? len : len - 1, c));
       if (controlled) { onReplayCursorChange?.(clamped); return; }
-      setCursor(clamped);
       const step = model.orderedSteps[clamped];
+      if (model.mode !== "SIMULATED" && step?.ordinal !== undefined) {
+        window.location.assign("/runs/" + encodeURIComponent(model.runId) + "?mode=replay&ordinal=" + step.ordinal);
+        return;
+      }
+      setCursor(clamped);
       if (step) {
         setSelection({ kind: "node", id: step.nodeId });
       }
     },
-    [len, model.orderedSteps, stopPlay, controlled, onReplayCursorChange],
+    [len, model.orderedSteps, stopPlay, controlled, onReplayCursorChange, model.mode, model.runId],
   );
 
   const handleSelectNode = useCallback((nodeId: string) => {
@@ -180,6 +184,12 @@ export default function UnifiedRunWorkspace({
   }, []);
 
   const handleModeChange = useCallback((m: WorkspaceMode) => {
+    if (model.mode !== "SIMULATED" && model.observedOrdinal !== undefined && m !== model.mode) {
+      const base = "/runs/" + encodeURIComponent(model.runId);
+      if (m === "LIVE") window.location.assign(base);
+      if (m === "REPLAY") window.location.assign(base + "?mode=replay&ordinal=" + model.observedOrdinal);
+      return;
+    }
     if (controlled) { stopPlay(); onReplayModeChange?.(m === "LIVE" ? "LIVE" : "REPLAY"); return; }
     stopPlay();
     setMode(m);
@@ -189,7 +199,7 @@ export default function UnifiedRunWorkspace({
       const step = model.orderedSteps[tip];
       if (step) setSelection({ kind: "node", id: step.nodeId });
     }
-  }, [stopPlay, controlled, onReplayModeChange, model.orderedSteps]);
+  }, [stopPlay, controlled, onReplayModeChange, model.orderedSteps, model.mode, model.runId, model.observedOrdinal]);
 
   return (
     <div className="dwo-workspace" data-testid="unified-run-workspace">

@@ -77,7 +77,7 @@ export interface UnifiedRunWorkspaceModel {
   hierarchy: unknown;
   nodes: UnifiedRuntimeNode[];
   edges: UnifiedRuntimeEdge[];
-  orderedSteps: Array<{ nodeId: string; sequence: number }>;
+  orderedSteps: Array<{ nodeId: string; sequence: number; ordinal?: number }>;
   observedOrdinal?: number;
   typedNext?: string | null;
   sourceSha?: string | null;
