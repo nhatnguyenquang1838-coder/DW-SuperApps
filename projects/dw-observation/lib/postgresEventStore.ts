@@ -18,7 +18,7 @@ export interface SqlQuery {
 const SELECT_BY_RUN = `
   SELECT run_id, source_system, source_event_id, sequence, projection_ordinal,
          event_type, occurred_at, gate, node_id, actor, outcome, before, after,
-         evidence_refs, authority_ref, source_digest, read_only_projection
+         evidence_refs, authority_ref, runtime_state, typed_next, runtime_epoch, source_sha, lifecycle_profile, raw_event_id, source_digest, read_only_projection
   FROM projection_events
   WHERE run_id = $1
   ORDER BY projection_ordinal`;
@@ -49,6 +49,12 @@ export function mapRowToProjectionEvent(row: Record<string, unknown>): Projectio
       ? (row.evidence_refs as unknown[]).map(String)
       : [],
     authority_ref: row.authority_ref != null ? String(row.authority_ref) : undefined,
+    runtime_state: row.runtime_state,
+    runtime_epoch: row.runtime_epoch,
+    lifecycle_profile: row.lifecycle_profile,
+    typed_next: row.typed_next,
+    raw_event_id: row.raw_event_id,
+    source_sha: row.source_sha,
     source_digest: row.source_digest != null ? String(row.source_digest) : undefined,
   };
 }

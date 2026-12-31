@@ -122,24 +122,27 @@ export async function realRuntimeAdapter(
     }
   }
 
+  const latest = detail.events[detail.events.length - 1];
   return {
     runId,
     authorityState: "UNKNOWN",
     taskRef: null,
     mode: "LIVE" as WorkspaceMode,
-    status: detail.run
-      ? (detail.run.status as string) ?? UNKNOWN
-      : UNKNOWN,
+    status: readLifecycle(detail.run.status) ?? UNKNOWN,
+    gate: readLifecycle(latest?.gate),
+    gateState: readLifecycle(latest?.runtime_state),
+    typedNext: readLifecycle(latest?.typed_next),
+    sourceSha: readLifecycle(latest?.source_sha),
     hierarchy: null,
     nodes,
     edges,
     orderedSteps,
-    currentSequence: null,
+    currentSequence: latest?.sequence ?? null,
     canonicalHistoryAvailable: detail.canonicalHistoryAvailable,
     projectionStatus: detail.projectionStatus,
     // A server snapshot has no transport readiness evidence.
     projectionSyncState: detail.events.length ? "SYNCING" : "GAP",
-    observedOrdinal: detail.events[detail.events.length - 1]?.projection_ordinal,
-    sourceDigest: null,
+    observedOrdinal: latest?.projection_ordinal,
+    sourceDigest: readLifecycle(latest?.source_digest),
   };
 }

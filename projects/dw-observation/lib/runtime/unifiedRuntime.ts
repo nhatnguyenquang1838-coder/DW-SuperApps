@@ -79,6 +79,8 @@ export interface UnifiedRunWorkspaceModel {
   edges: UnifiedRuntimeEdge[];
   orderedSteps: Array<{ nodeId: string; sequence: number }>;
   observedOrdinal?: number;
+  typedNext?: string | null;
+  sourceSha?: string | null;
   currentSequence: number | null;
   canonicalHistoryAvailable: boolean;
   projectionStatus: string;

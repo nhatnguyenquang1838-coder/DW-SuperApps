@@ -157,6 +157,7 @@ export function replayToModel(
     return { status: "PROJECTION_UNAVAILABLE", model: null, projection: null };
   }
 
+  const tip = projection.events[projection.events.length - 1];
   const model: UnifiedRunWorkspaceModel = {
     runId: projection.runId ?? "",
     taskRef: null,
@@ -169,7 +170,13 @@ export function replayToModel(
     currentSequence: selectedSequence,
     canonicalHistoryAvailable: true,
     projectionStatus: "AVAILABLE",
-    sourceDigest: null,
+    sourceDigest: typeof tip?.source_digest === "string" ? tip.source_digest : null,
+    gate: typeof tip?.gate === "string" ? tip.gate : null,
+    gateState: typeof tip?.runtime_state === "string" ? tip.runtime_state : null,
+    typedNext: typeof tip?.typed_next === "string" ? tip.typed_next : null,
+    sourceSha: typeof tip?.source_sha === "string" ? tip.source_sha : null,
+    observedOrdinal: tip?.projection_ordinal,
+    authorityState: "UNKNOWN",
   };
 
   return { status: "OK", model, projection };

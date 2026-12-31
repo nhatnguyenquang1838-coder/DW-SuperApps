@@ -113,7 +113,7 @@ export async function readHistoricalEvents(
   const { data, error } = await client
     .from("projection_events")
     .select(
-      "run_id, source_system, source_event_id, sequence, projection_ordinal, event_type, occurred_at, gate, node_id, actor, outcome, before, after, evidence_refs, authority_ref, source_digest"
+      "run_id, source_system, source_event_id, sequence, projection_ordinal, event_type, occurred_at, gate, node_id, actor, outcome, before, after, evidence_refs, authority_ref, runtime_state, typed_next, runtime_epoch, source_sha, lifecycle_profile, raw_event_id, source_digest"
     )
     .eq("run_id", runId)
     .order("projection_ordinal", { ascending: true });

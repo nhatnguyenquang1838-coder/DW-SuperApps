@@ -256,6 +256,26 @@ function applyEvent(proj: ReplayProjection, e: ProjectionEvent, seq: number): vo
   const authorityRef = str((e as Record<string, unknown>).authority_ref, UNKNOWN);
   const actor = actorLabel((e as Record<string, unknown>).actor);
 
+  if (e.source_system === "gwc" && (eventType === "RUN_CREATED" || eventType === "RUN_STATE_CHANGED")) {
+    if (eventType === "RUN_CREATED" && typeof e.occurred_at === "string") proj.startedAt = e.occurred_at;
+    const state = str(e.runtime_state);
+    const gate = str(e.gate);
+    const node = str(e.node_id);
+    if (!state) return;
+    // v2 reports lifecycle. Never reuse an approval actor for these events.
+    if (/^UR[.]G[0-6]$/.test(gate)) {
+      const g = gateOf(proj, gate);
+      g.status = state;
+      g.lastEventSeq = seq;
+      g.authorityRef = authorityRef;
+    }
+    if (node) Object.defineProperty(proj.nodes, node, {
+      value: {node, status: state, lastEventSeq: seq}, enumerable: true,
+      configurable: true, writable: true,
+    });
+    return;
+  }
+
   if (eventType === "run_started") {
     const occurredAt = typeof e.occurred_at === "string" ? e.occurred_at : null;
     proj.startedAt = occurredAt;

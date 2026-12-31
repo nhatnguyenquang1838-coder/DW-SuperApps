@@ -37,6 +37,13 @@ export default function WorkspaceHeader({
         <h1 className="dwo-ws-title">{model.runId}</h1>
         <span className="dwo-ws-badge" data-mode={mode}>{mode === "LIVE" ? currentLabel : modeLabel[mode]}</span>
         <span className="dwo-ws-status">{model.status}</span>
+        {model.mode !== "SIMULATED" && model.gate && (
+          <div data-testid="native-run-state">
+            <strong>{model.gate} · {model.gateState ?? "UNKNOWN"}</strong>
+            <div>Sequence {model.currentSequence ?? "—"} · Next {model.typedNext ?? "—"}</div>
+            {model.sourceSha && <code title={model.sourceSha}>{model.sourceSha.slice(0, 12)}</code>}
+          </div>
+        )}
       </div>
       <div className={`dwo-ws-header-right ${styles.controls}`}>
         <label className={styles.modeControl}>

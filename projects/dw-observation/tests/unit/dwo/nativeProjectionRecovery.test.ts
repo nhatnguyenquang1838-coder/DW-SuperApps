@@ -50,3 +50,32 @@ it("preserves lifecycle states without deriving authority from execution", async
     assert.equal(m.authorityState, "UNKNOWN");
   }
 });
+
+import { mapRowToProjectionEvent } from "@/lib/postgresEventStore";
+import { reduceEvents } from "@/lib/replay";
+import { replayToModel } from "@/lib/runtime/replay";
+
+it("keeps v2 fields across storage, replay and the current snapshot", async () => {
+  const row = mapRowToProjectionEvent({...sampleRow(), source_sha:"a".repeat(40), runtime_epoch:"V2"});
+  assert.equal(row.typed_next, "VERIFY");
+  assert.equal(row.runtime_epoch, "V2");
+  assert.equal(row.source_sha, "a".repeat(40));
+  const events = [{...row, event_type:"RUN_CREATED"}, {...sampleRow(9), runtime_state:"WAITING"}];
+  const p = reduceEvents(events);
+  assert.equal(p.gates["UR.G2"].status, "WAITING");
+  assert.equal(p.nodes.N.status, "WAITING");
+  const replay = replayToModel(p, 9).model;
+  const current = await realRuntimeAdapter("R",sample(events));
+  assert.equal(replay?.sourceDigest, "source-9");
+  assert.equal(current.sourceDigest, replay?.sourceDigest);
+  assert.equal(current.currentSequence, 9);
+  assert.equal(current.gateState, replay?.gateState);
+  assert.equal(current.typedNext, "VERIFY");
+});
+
+it("preserves legacy gate and node outcomes", () => {
+  const p = reduceEvents([{...sampleRow(),event_type:"gate_passed"},
+    {...sampleRow(9), event_type:"node_completed",outcome:"done"}]);
+  assert.equal(p.gates["UR.G2"].status, "passed");
+  assert.equal(p.nodes.N.status, "done");
+});
