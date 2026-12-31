@@ -15,6 +15,7 @@ import type {
   UnifiedRunWorkspaceModel,
   WorkspaceMode,
 } from "../unifiedRuntime";
+import { readHistoricalEvents } from "@/lib/serverHistoricalRead";
 import { UNKNOWN } from "@/lib/observatory";
 import { readServerRunDetail, type ServerRunDetailResult } from "@/lib/serverRunRead";
 
@@ -110,19 +111,24 @@ export async function realRuntimeAdapter(
   // (No DEPENDENCY edges fabricated here — see task SCRUM-820 P3.)
 
   // One step per source event in DB order. Only materialized nodes can match.
+  // Legacy readers may expose the canonical stream separately from the summary.
+  const history = detail.events.length || !detail.canonicalHistoryAvailable
+    ? {events: detail.events, degraded: false}
+    : await readHistoricalEvents(runId);
   const nodeIds = new Set(detail.nodes.map(row => row.node_id));
+  const legacyIds = new Set(nodes.map(n => n.id));
   const orderedSteps: UnifiedRunWorkspaceModel["orderedSteps"] = [];
-  for (const evt of detail.events) {
+  for (const evt of history.events) {
     if (evt.run_id !== runId || typeof evt.node_id !== "string" || !evt.node_id ||
         typeof evt.sequence !== "number" || !Number.isSafeInteger(evt.sequence)) continue;
     const scoped = runId + "::node::" + evt.node_id;
     const nodeId = evt.source_system === "gwc" && nodeIds.has(scoped) ? scoped : evt.node_id;
-    if (nodeIds.has(nodeId) && nodeId !== UNKNOWN) {
+    if ((nodeIds.has(nodeId) || (evt.source_system !== "gwc" && legacyIds.has(nodeId))) && nodeId !== UNKNOWN) {
       orderedSteps.push({ nodeId, sequence: evt.sequence, ordinal: evt.projection_ordinal });
     }
   }
 
-  const latest = detail.events[detail.events.length - 1];
+  const latest = history.events[history.events.length - 1];
   return {
     runId,
     authorityState: "UNKNOWN",
@@ -137,11 +143,11 @@ export async function realRuntimeAdapter(
     nodes,
     edges,
     orderedSteps,
-    currentSequence: latest?.sequence ?? null,
+    currentSequence: latest?.source_system === "gwc" ? latest.sequence ?? null : null,
     canonicalHistoryAvailable: detail.canonicalHistoryAvailable,
     projectionStatus: detail.projectionStatus,
     // A server snapshot has no transport readiness evidence.
-    projectionSyncState: detail.events.length ? "SYNCING" : "GAP",
+    projectionSyncState: history.degraded ? "DEGRADED" : history.events.length ? "SYNCING" : "GAP",
     observedOrdinal: latest?.projection_ordinal,
     sourceDigest: readLifecycle(latest?.source_digest),
   };

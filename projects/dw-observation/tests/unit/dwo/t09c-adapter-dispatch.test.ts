@@ -209,7 +209,10 @@ describe("T09C adapter dispatch + real-mode coverage", () => {
       const { buildWorkspaceModel } = await import("@/lib/runtime/buildWorkspaceModel");
       const result = await buildWorkspaceModel("TEST-RUN", "real");
 
-      expect(mockRealRuntimeAdapter).toHaveBeenCalledWith("TEST-RUN");
+      expect(mockReadServerRunDetail).toHaveBeenCalledTimes(1);
+      expect(mockRealRuntimeAdapter).toHaveBeenCalledWith("TEST-RUN", expect.objectContaining({
+        run: expect.objectContaining({run_id: "TEST-RUN"}), degraded: false,
+      }));
       expect(mockLoginAuthScenarioAdapter).not.toHaveBeenCalled();
       expect(mockFixtureScenarioAdapter).not.toHaveBeenCalled();
       expect(result.mode).toBe("LIVE");
