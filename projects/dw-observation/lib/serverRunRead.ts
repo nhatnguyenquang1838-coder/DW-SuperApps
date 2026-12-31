@@ -60,6 +60,8 @@ export function createServerClient(
   if (!cfg.url || !cfg.publishableKey) return null;
   const client = createClient(cfg.url, cfg.publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // Recheck the source on every read, including after access is revoked.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
   });
   return { client, backend: "supabase_publishable" };
 }
@@ -178,7 +180,7 @@ export async function readServerRunDetail(
   const eventsRes = await client
     .from("projection_events")
     .select(
-      "run_id, source_system, source_event_id, sequence, projection_ordinal, event_type, occurred_at, gate, node_id, actor, outcome, before, after, evidence_refs, authority_ref, source_digest, read_only_projection",
+      "run_id, source_system, source_event_id, sequence, projection_ordinal, event_type, occurred_at, gate, node_id, actor, outcome, before, after, evidence_refs, authority_ref, runtime_state, typed_next, runtime_epoch, source_sha, lifecycle_profile, raw_event_id, source_digest, read_only_projection",
     )
     .eq("run_id", runId)
     .order("projection_ordinal", { ascending: true });

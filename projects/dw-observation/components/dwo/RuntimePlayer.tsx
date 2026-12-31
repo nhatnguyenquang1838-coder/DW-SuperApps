@@ -59,7 +59,7 @@ export default function RuntimePlayer({
           disabled={!hasSteps}
           onClick={() => { if (hasSteps) onMode("LIVE"); }}
         >
-          {fixturePreview ? "Current fixture state" : "● LIVE"}
+          {fixturePreview ? "Current fixture state" : "Current source"}
         </button>
       </div>
       {!hasSteps && <p className="dwo-player-empty" role="status">No replay steps are available.</p>}
@@ -89,9 +89,9 @@ export default function RuntimePlayer({
           aria-label="Playback mode"
           disabled={!hasSteps}
         >
-          <option value="LIVE">{fixturePreview ? "Current fixture state" : "Live source"}</option>
+          <option value="LIVE">{fixturePreview ? "Current fixture state" : "Current source"}</option>
           <option value="REPLAY">Replay</option>
-          <option value="SIMULATED">Fixture preview</option>
+          {fixturePreview && <option value="SIMULATED">Fixture preview</option>}
         </select>
         <select
           value={speed}

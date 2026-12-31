@@ -10,15 +10,26 @@ test.describe("DWO Fixture Preview R1 — Playwright evidence", () => {
     await page.goto("/tasks");
     await page.waitForLoadState("networkidle");
     await expect(page.getByTestId("dev-fixture-indicator")).toContainText("DEV FIXTURE");
-    await expect(page.locator(".notion-task-card")).toHaveCount(5);
-    await expect(page.locator("a[href='/tasks/TASK-CORE/runs']")).toBeVisible();
+    const base = ["TASK-CORE", "TASK-EVENT", "TASK-PARTY", "TASK-RESEARCH", "TASK-WEDDING"];
+    const demo = ["DEMO-TASK-DELIVERY", "DEMO-TASK-BLOCKED", "DEMO-TASK-RETRY", "DEMO-TASK-RECURSIVE"];
+    await expect(page.locator(".notion-task-card")).toHaveCount(base.length + demo.length);
+    for (const id of [...base, ...demo]) {
+      await expect(page.locator("a[href='/tasks/" + id + "/runs']")).toBeVisible();
+    }
     await page.screenshot({ path: resolve(evidenceDir, "task-first-screen.png"), fullPage: true });
   });
 
   test("Fixture Lab replay supports arrival, catch-up, rewind and mode switch", async ({ page }) => {
     await page.goto("/dev/fixtures");
     await page.waitForLoadState("networkidle");
-    await expect(page.locator(".dwo-fixture-btn")).toHaveCount(30);
+    const cards = page.getByTestId("fixture-catalog").locator(".dwo-fixture-btn");
+    await expect(cards).toHaveCount(43);
+    const ids = await cards.evaluateAll(elements =>
+      elements.map(el => el.querySelector("span")?.textContent?.trim() ?? ""));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.filter(id => /^DEV-RUN-[0-9]{3}$/.test(id))).toHaveLength(30);
+    expect(ids.filter(id => id.startsWith("DEMO-"))).toHaveLength(13);
+    expect(ids).toContain("DEMO-RECURSIVE-ROOT");
     await expect(page.getByTestId("fixture-replay-cursor")).toHaveText("0/0");
 
     await page.getByTestId("fixture-event-arrive").click();

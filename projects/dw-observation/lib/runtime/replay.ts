@@ -12,6 +12,8 @@
  */
 
 import { reduceEvents, type ReplayProjection } from "@/lib/replay";
+import { navigationOrdinals } from "@/lib/runtime/playbackPosition";
+import type { ProjectionEvent } from "@/lib/live";
 import { readHistoricalEvents } from "@/lib/serverHistoricalRead";
 import type {
   UnifiedRunWorkspaceModel,
@@ -29,6 +31,19 @@ export interface ReplaySnapshot {
   projection: ReplayProjection | null;
   selectedSequence: number | null;
   totalEvents: number;
+  replayOrdinals?: number[];
+}
+
+/** Select a durable prefix. A sequence shared by multiple sources is ambiguous. */
+export function replayPrefix(events: ProjectionEvent[], position: number, ordinal = true) {
+  if (!Number.isSafeInteger(position) || position < 0) return null;
+  const key = ordinal ? "projection_ordinal" : "sequence";
+  const end = events.findIndex(event => event[key] === position);
+  if (end < 0 || events.some((e, i) => i !== end && e[key] === position)) return null;
+  const prefix = events.slice(0, end + 1);
+  if (ordinal && prefix.some((e, i) => !Number.isSafeInteger(e.projection_ordinal) ||
+    (i > 0 && e.projection_ordinal! <= prefix[i - 1].projection_ordinal!))) return null;
+  return prefix;
 }
 
 /**
@@ -41,7 +56,8 @@ export interface ReplaySnapshot {
 export async function getReplaySnapshot(
   runId: string,
   selectedSequence: number,
-  clientOverride?: unknown
+  clientOverride?: unknown,
+  byOrdinal = false,
 ): Promise<ReplaySnapshot> {
   const result = await readHistoricalEvents(runId, clientOverride as any);
 
@@ -52,31 +68,12 @@ export async function getReplaySnapshot(
 
   const canonicalEvents = result.events;
 
-  // Determine the valid sequence range from canonical events.
-  const sequences = canonicalEvents
-    .map((e) => (typeof e.sequence === "number" ? e.sequence : -1))
-    .filter((s) => s >= 0);
-
-  if (sequences.length === 0) {
-    return { status: PROJECTION_UNAVAILABLE, projection: null, selectedSequence: null, totalEvents: 0 };
+  const prefix = replayPrefix(canonicalEvents, selectedSequence, byOrdinal);
+  if (!prefix) {
+    return { status: "REPLAY_POSITION_UNAVAILABLE", projection: null, selectedSequence, totalEvents: canonicalEvents.length };
   }
-
-  const maxSequence = Math.max(...sequences);
-
-  // Invalid sequence → REPLAY_POSITION_UNAVAILABLE (fail closed)
-  if (!Number.isFinite(selectedSequence) || selectedSequence < 0 || selectedSequence > maxSequence) {
-    return { status: REPLAY_POSITION_UNAVAILABLE, projection: null, selectedSequence, totalEvents: canonicalEvents.length };
-  }
-
-  // historicalEvents = canonicalEvents where sequence <= selectedSequence
-  const historicalEvents = canonicalEvents.filter(
-    (e) => typeof e.sequence === "number" && e.sequence <= selectedSequence
-  );
-
-  // snapshot = reduce(historicalEvents)
-  const projection = reduceEvents(historicalEvents);
-
-  return { status: "OK", projection, selectedSequence, totalEvents: canonicalEvents.length };
+  return { status: "OK", projection: reduceEvents(prefix), replayOrdinals: navigationOrdinals(canonicalEvents),
+    selectedSequence: prefix[prefix.length - 1].sequence ?? null, totalEvents: canonicalEvents.length };
 }
 
 // ---------------------------------------------------------------------------
@@ -140,20 +137,21 @@ export function replayToModel(
   // with no `node_id` (e.g. `run_started` at sequence 0) are canonical history
   // but are not ordered workspace steps, so they are excluded here — while still
   // being retained in `projection.events`.
-  const seenSequences = new Set<number>();
-  const orderedSteps: { nodeId: string; sequence: number }[] = [];
+  const orderedSteps: UnifiedRunWorkspaceModel["orderedSteps"] = [];
   for (const e of projection.events ?? []) {
     if (typeof e.sequence !== "number") continue; // never fabricate a sequence
     const nodeId = (e as { node_id?: unknown }).node_id;
     if (typeof nodeId !== "string" || nodeId === "") continue; // not a step
-    if (seenSequences.has(e.sequence)) continue;
-    seenSequences.add(e.sequence);
-    orderedSteps.push({ nodeId, sequence: e.sequence });
+    orderedSteps.push({ nodeId, sequence: e.sequence, ordinal: e.projection_ordinal });
   }
-  orderedSteps.sort((a, b) => a.sequence - b.sequence);
 
-  // Fail-closed: selectedSequence must match a durable step.
-  if (selectedSequence !== null && !orderedSteps.some((s) => s.sequence === selectedSequence)) {
+  // Native run-level transitions can have no node.
+  const tip = projection.events[projection.events.length - 1];
+  const native = projection.events.slice().reverse().find(event => event.source_system === "gwc");
+  const source = native ?? tip;
+  const gateOnly = tip?.source_system === "gwc" && tip.sequence === selectedSequence &&
+    (tip.event_type === "RUN_CREATED" || tip.event_type === "RUN_STATE_CHANGED") && !!tip.gate;
+  if (!gateOnly && selectedSequence !== null && !orderedSteps.some((s) => s.sequence === selectedSequence)) {
     return { status: "PROJECTION_UNAVAILABLE", model: null, projection: null };
   }
 
@@ -166,10 +164,16 @@ export function replayToModel(
     nodes,
     edges,
     orderedSteps,
-    currentSequence: selectedSequence,
+    currentSequence: native?.sequence ?? selectedSequence,
     canonicalHistoryAvailable: true,
     projectionStatus: "AVAILABLE",
-    sourceDigest: null,
+    sourceDigest: typeof source?.source_digest === "string" ? source.source_digest : null,
+    gate: typeof source?.gate === "string" ? source.gate : null,
+    gateState: typeof source?.runtime_state === "string" ? source.runtime_state : null,
+    typedNext: typeof source?.typed_next === "string" ? source.typed_next : null,
+    sourceSha: typeof source?.source_sha === "string" ? source.source_sha : null,
+    observedOrdinal: tip?.projection_ordinal,
+    authorityState: "UNKNOWN",
   };
 
   return { status: "OK", model, projection };

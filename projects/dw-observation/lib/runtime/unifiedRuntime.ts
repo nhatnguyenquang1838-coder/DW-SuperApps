@@ -60,9 +60,16 @@ export interface UnifiedRuntimeEdge {
   state: "SATISFIED" | "BLOCKING" | "UNKNOWN";
 }
 
+export interface RunDependency {
+  runId: string;
+  prerequisiteRunId: string;
+}
+
 export interface UnifiedRunWorkspaceModel {
   runId: string;
   taskRef: string | null;
+  relationRevisionId?: string;
+  relationDependencies?: RunDependency[] | null;
   mode: WorkspaceMode;
   status: string;
   /** Reducer-derived facts; catalog values never populate observed state. */
@@ -77,7 +84,11 @@ export interface UnifiedRunWorkspaceModel {
   hierarchy: unknown;
   nodes: UnifiedRuntimeNode[];
   edges: UnifiedRuntimeEdge[];
-  orderedSteps: Array<{ nodeId: string; sequence: number }>;
+  orderedSteps: Array<{ nodeId: string; sequence: number; ordinal?: number }>;
+  observedOrdinal?: number;
+  replayOrdinals?: number[];
+  typedNext?: string | null;
+  sourceSha?: string | null;
   currentSequence: number | null;
   canonicalHistoryAvailable: boolean;
   projectionStatus: string;

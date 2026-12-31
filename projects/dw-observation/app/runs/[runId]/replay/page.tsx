@@ -7,8 +7,9 @@
 
 import { redirect } from "next/navigation";
 import { readHistoricalEvents } from "@/lib/serverHistoricalRead";
-import { isLocalFixturePreview } from "@/lib/dwo/fixturePreviewMode";
+import { isLocalFixturePreview } from "@/lib/dwo/requestDataSource";
 import { buildReplayRoute } from "@/lib/dwo/replayRoute";
+import recursiveScenario from '@/dwo-v2/fixtures/DWO-WORK-DEMO-V1/recursive-scenario.json';
 
 export default async function RunReplayRedirect({
   params,
@@ -16,6 +17,10 @@ export default async function RunReplayRedirect({
   params: { runId: string };
 }) {
   if (isLocalFixturePreview()) {
+    if (params.runId === recursiveScenario.rootRunId) {
+      const { default: RunDetailPage } = await import('@/app/runs/[runId]/page');
+      return RunDetailPage({ params, searchParams: { mode: 'replay', seq: '1' } });
+    }
     const { default: DevRunReplayPage } = await import('@/app/dev/runs/[runId]/replay/page');
     return DevRunReplayPage({ params });
   }
@@ -27,6 +32,10 @@ export default async function RunReplayRedirect({
     redirect(`/runs/${encodeURIComponent(params.runId)}?mode=live`);
   }
 
+  const ordinal = result.events[result.events.length - 1].projection_ordinal;
+  if (Number.isSafeInteger(ordinal)) {
+    redirect("/runs/" + encodeURIComponent(params.runId) + "?mode=replay&ordinal=" + ordinal);
+  }
   const sequences = result.events
     .map((e) => (typeof e.sequence === "number" ? e.sequence : -1))
     .filter((s) => s >= 0);

@@ -1,3 +1,4 @@
+import { attachRelations, readRealRelations } from "@/lib/dwo/realRelations";
 // Data-source dispatch for the UnifiedRunWorkspace model.
 //
 // Extracted from app/runs/[runId]/page.tsx so it can be unit-tested WITHOUT
@@ -15,7 +16,7 @@ import { getRun, UNKNOWN } from "@/lib/observatory";
 import { loginAuthScenarioAdapter } from "@/lib/runtime/adapters/loginAuthScenarioAdapter";
 import { realRuntimeAdapter } from "@/lib/runtime/adapters/realRuntimeAdapter";
 import { fixtureScenarioAdapter } from "@/lib/runtime/adapters/fixtureScenarioAdapter";
-import { FIXTURE_CATALOG } from "@/lib/dwo/fixtureSpec";
+import { PREVIEW_FIXTURE_CATALOG as FIXTURE_CATALOG } from "@/lib/dwo/fixturePreviewCatalog";
 import { readServerRunDetail } from "@/lib/serverRunRead";
 
 import {
@@ -45,15 +46,16 @@ export async function buildWorkspaceModel(
   runId: string,
   dataSource: WorkspaceDataSource,
   replaySeq?: number,
-  onMissing: () => never = () => notFound()
+  onMissing: () => never = () => notFound(),
+  byOrdinal = false,
 ): Promise<BuiltWorkspace> {
   // ---------- REPLAY mode ----------
   if (replaySeq !== undefined && dataSource === "real") {
-    const snapshot = await getReplaySnapshot(runId, replaySeq);
+    const snapshot = await getReplaySnapshot(runId, replaySeq, undefined, byOrdinal);
     if (snapshot.status === "OK" && snapshot.projection) {
       const replayed = replayToModel(snapshot.projection, snapshot.selectedSequence, "REPLAY");
       if (replayed.model) {
-        return { model: replayed.model, mode: "REPLAY" };
+        return { model: { ...replayed.model, replayOrdinals: snapshot.replayOrdinals }, mode: "REPLAY" };
       }
       // status OK but no model → still fail closed below rather than fabricate.
     }
@@ -172,6 +174,6 @@ export async function buildWorkspaceModel(
 
   if (!detail.run) return onMissing();
 
-  const model = await realRuntimeAdapter(runId);
+  const model = attachRelations(await realRuntimeAdapter(runId, detail), await readRealRelations());
   return { model, mode: "LIVE" };
 }

@@ -17,7 +17,7 @@
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ProjectionEvent } from "@/lib/live";
 import { getMockProjectionEvents, MOCK_BACKEND } from "@/lib/mockDataSource";
 
@@ -401,4 +401,29 @@ describe("serverRunRead — Task 3 RED contract", () => {
     expect(events.every((e: ProjectionEvent) => e.run_id === runId)).toBe(true);
     expect(MOCK_BACKEND).toBe("mock");
   });
+});
+
+
+it("rechecks the source for current and historical reads after access changes", async () => {
+  const current = await import("@/lib/serverRunRead");
+  const historical = await import("@/lib/serverHistoricalRead");
+  const config = { url: "https://dwo.test", publishableKey: "test-publishable" };
+  const sourceFetch = vi.fn<typeof fetch>();
+  sourceFetch.mockImplementation(async (_url, init) => {
+    if (init?.cache !== "no-store") return Response.json([]);
+    return Response.json({ message: "Denied" }, { status: 403 });
+  });
+  vi.stubGlobal("fetch", sourceFetch);
+  try {
+    const currentClient = current.createServerClient(config)!.client;
+    const historicalClient = historical.createServerClient(config)!.client;
+    const snapshot = await current.readServerRunDetail("test-run", currentClient);
+    const history = await historical.readHistoricalEvents("test-run", historicalClient);
+    expect(snapshot.projectionStatus).toBe("PROJECTION_UNAVAILABLE");
+    expect(history.degraded).toBe(true);
+    expect(sourceFetch).toHaveBeenCalledTimes(2);
+    for (const [, options] of sourceFetch.mock.calls) expect(options?.cache).toBe("no-store");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

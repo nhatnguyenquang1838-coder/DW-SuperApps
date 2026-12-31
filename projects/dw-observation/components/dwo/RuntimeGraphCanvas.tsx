@@ -1,5 +1,7 @@
 "use client";
 
+import { activeStepIndex } from "@/lib/runtime/playbackPosition";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow,
@@ -50,7 +52,7 @@ export default function RuntimeGraphCanvas({
 }) {
   const rf = useReactFlow();
   const nodesInitialized = useNodesInitialized();
-  const activeIndex = model.currentSequence ?? cursor;
+  const activeIndex = activeStepIndex(model, cursor);
   const [dir, setDir] = useState<"LR" | "TD">("LR");
   const [form, setForm] = useState<"stack" | "grid">("grid");
   const [group, setGroup] = useState(true);
