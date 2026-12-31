@@ -98,3 +98,14 @@ it("selects only a contiguous prefix, rejecting ambiguous legacy links", () => {
   assert.equal(replayPrefix(rows,-1),null);
   assert.equal(replayPrefix(rows,2.1),null);
 });
+
+it("does not pass earlier nodes on gate changes or treat G6 entry as acceptance", async () => {
+  const events = [{...sampleRow(1),runtime_state:"BLOCKED"}, {...sampleRow(2, "other"),gate:"UR.G6"}];
+  const p = reduceEvents(events);
+  assert.equal(p.nodes.N.status, "BLOCKED");
+  assert.equal(p.gates["UR.G2"].status, "BLOCKED");
+  const m = await realRuntimeAdapter("R", sample(events));
+  assert.equal(m.gate, "UR.G6");
+  assert.equal(m.gateState, "ACTIVE");
+  assert.notEqual(m.status, "ACCEPTED");
+});
