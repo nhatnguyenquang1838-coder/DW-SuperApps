@@ -172,6 +172,6 @@ export async function buildWorkspaceModel(
 
   if (!detail.run) return onMissing();
 
-  const model = await realRuntimeAdapter(runId);
+  const model = await realRuntimeAdapter(runId, detail);
   return { model, mode: "LIVE" };
 }

@@ -16,6 +16,7 @@
 // through the generated `.next/types` constraint, so the data-source dispatch
 // lives in lib/runtime/buildWorkspaceModel.ts where it is directly unit-testable.
 
+import CurrentRunWorkspace from "@/components/dwo/CurrentRunWorkspace";
 import UnifiedRunWorkspace from "@/components/dwo/UnifiedRunWorkspace";
 import { buildWorkspaceModel } from "@/lib/runtime/buildWorkspaceModel";
 import { isLocalFixturePreview } from "@/lib/dwo/requestDataSource";
@@ -86,7 +87,9 @@ export default async function RunDetailPage({
         </div>
       )}
       {recursive ? <RecursiveFixturePlayback model={model} events={scenarioEvents}
-        milestones={recursiveScenario.milestones} initialCursor={replaySeq ?? recursiveScenario.initialPrefixCursor} /> : <UnifiedRunWorkspace
+        milestones={recursiveScenario.milestones} initialCursor={replaySeq ?? recursiveScenario.initialPrefixCursor} /> : dataSource === "real" && model.mode === "LIVE" ? (
+        <CurrentRunWorkspace key={model.runId} initial={model} qualification={qualificationProjection} />
+      ) : <UnifiedRunWorkspace
         model={model}
         qualificationProjection={qualificationProjection}
       />}

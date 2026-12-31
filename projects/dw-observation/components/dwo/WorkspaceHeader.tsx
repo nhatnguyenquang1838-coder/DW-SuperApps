@@ -10,7 +10,7 @@ const modeCopy: Record<WorkspaceMode, string> = {
 };
 
 const modeLabel: Record<WorkspaceMode, string> = {
-  LIVE: "Live source",
+  LIVE: "Current source",
   REPLAY: "Replay",
   SIMULATED: "Fixture preview",
 };

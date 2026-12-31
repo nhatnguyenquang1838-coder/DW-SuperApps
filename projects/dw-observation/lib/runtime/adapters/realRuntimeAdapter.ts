@@ -16,8 +16,8 @@ import type {
   WorkspaceMode,
 } from "../unifiedRuntime";
 import { UNKNOWN } from "@/lib/observatory";
-import { readServerRunDetail } from "@/lib/serverRunRead";
-import { readHistoricalEvents } from "@/lib/serverHistoricalRead";
+import { readServerRunDetail, type ServerRunDetailResult } from "@/lib/serverRunRead";
+
 
 /** Map a raw server state string to the closest unified sourceStatus. */
 function mapSourceStatus(state: string | null | undefined): string | null {
@@ -54,11 +54,11 @@ function mapSourceStatus(state: string | null | undefined): string | null {
  */
 export async function realRuntimeAdapter(
   runId: string,
+  snapshot?: ServerRunDetailResult,
 ): Promise<UnifiedRunWorkspaceModel> {
-  const detail = await readServerRunDetail(runId);
-  const history = await readHistoricalEvents(runId);
+  const detail = snapshot ?? await readServerRunDetail(runId);
 
-  if (detail.degraded) {
+  if (detail.degraded || !detail.run || detail.run.run_id !== runId) {
     return {
       runId,
       taskRef: null,
@@ -132,7 +132,7 @@ export async function realRuntimeAdapter(
 
   // --- orderedSteps: durable sequences from canonical events ---
   const nodeSequence = new Map<string, number>();
-  for (const evt of history.events) {
+  for (const evt of detail.events) {
     const nodeId =
       typeof (evt as { node_id?: unknown }).node_id === "string"
         ? ((evt as { node_id?: unknown }).node_id as string)
@@ -165,12 +165,9 @@ export async function realRuntimeAdapter(
     currentSequence: null,
     canonicalHistoryAvailable: detail.canonicalHistoryAvailable,
     projectionStatus: detail.projectionStatus,
-    projectionSyncState:
-      history.degraded
-        ? "DEGRADED"
-        : detail.canonicalHistoryAvailable && history.events.length > 0
-          ? "LIVE"
-          : "GAP",
+    // A server snapshot has no transport readiness evidence.
+    projectionSyncState: detail.events.length ? "SYNCING" : "GAP",
+    observedOrdinal: detail.events.at(-1)?.projection_ordinal,
     sourceDigest: null,
   };
 }

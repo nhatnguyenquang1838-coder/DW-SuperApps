@@ -55,7 +55,7 @@ export default function UnifiedRunWorkspace({
     model.mode === "SIMULATED"
       ? "GAP"
       : model.canonicalHistoryAvailable
-        ? "LIVE"
+        ? "SYNCING"
         : model.projectionStatus === "PROJECTION_UNAVAILABLE"
           ? "DEGRADED"
           : "GAP"
