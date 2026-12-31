@@ -245,10 +245,10 @@ export function resolveTaskRootRuns(
  * The index stores what the records SAY. It performs no inference: a task with
  * no record simply has no entry, which callers must treat as unproven.
  */
-export function buildTaskRunIndexV2(
-  records: readonly TaskRunRelationRecord[],
-): ReadonlyMap<string, readonly TaskRunRelationRecord[]> {
-  const index = new Map<string, TaskRunRelationRecord[]>();
+export function buildTaskRunIndexV2<T extends TaskRunRelationRecord>(
+  records: readonly T[],
+): ReadonlyMap<string, readonly T[]> {
+  const index = new Map<string, T[]>();
   for (const r of records) {
     const bucket = index.get(r.taskRef) ?? [];
     bucket.push(r);
