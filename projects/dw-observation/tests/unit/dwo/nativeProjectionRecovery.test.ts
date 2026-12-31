@@ -124,6 +124,18 @@ it("renders a declared depth-four relation and rejects conflicts, cycles and ato
   assert.deepEqual(attachRelations(model,[row]).hierarchy,hierarchy);
   assert.equal(attachRelations(model,[row,{...row,rootRunIds:["other"]}]).taskRef,null);
   assert.equal(attachRelations(model,[{...row,hierarchy:{...hierarchy,atomic:true}}]).hierarchy,null);
+  const dependencies = [{runId:"leaf", prerequisiteRunId:"B"}];
+  const child = attachRelations({...model, runId:"leaf"}, [{...row, dependencies}]);
+  assert.equal(child.taskRef,"T");
+  assert.equal(child.relationRevisionId,"rel-1");
+  assert.deepEqual(child.hierarchy,hierarchy);
+  assert.deepEqual(child.relationDependencies,dependencies);
+  assert.equal(attachRelations(model,[{...row, dependencies:[
+    ...dependencies,{runId:"B",prerequisiteRunId:"leaf"},
+  ]}]).relationDependencies,null);
+  assert.equal(attachRelations(model,[{...row, dependencies:[
+    {runId:"leaf",prerequisiteRunId:"missing"},
+  ]}]).relationDependencies,null);
   leaf.id="R";
   assert.equal(attachRelations(model,[row]).hierarchy,null);
 });

@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { buildTaskRunIndexV2, resolveFromIndex, type TaskRunRelationRecord } from "./taskRunIndex";
-import type { UnifiedRunWorkspaceModel } from "../runtime/unifiedRuntime";
+import type { RunDependency, UnifiedRunWorkspaceModel } from "../runtime/unifiedRuntime";
 
 type Tree = { id: string; parent: string | null; atomic: boolean; children: Tree[] };
-type SourceRecord = TaskRunRelationRecord & { hierarchy?: Tree };
+type SourceRecord = TaskRunRelationRecord & { hierarchy?: Tree; dependencies?: RunDependency[] };
 
 const text = (s: unknown): s is string => typeof s === "string" && s.trim().length > 0;
 function relation(r: SourceRecord) {
@@ -36,20 +36,61 @@ function cleanTree(t: Tree, parent: string | null, seen: Set<string>, depth = 0)
   return {id:t.id,parent,atomic:t.atomic,children:t.children.map(c=>cleanTree(c,t.id,seen,depth+1))};
 }
 
-export function attachRelations(model: UnifiedRunWorkspaceModel, rows: SourceRecord[]) {
+// Keep dependency claims unavailable unless the export declares a complete DAG.
+function readDependencies(value: unknown, ids: Set<string>): RunDependency[] | null {
+  if (!Array.isArray(value)) return null;
+  const outgoing = new Map<string, Set<string>>();
+  const incoming = new Map([...ids].map(id => [id, 0]));
+  const dependencies: RunDependency[] = [];
+  for (const edge of value) {
+    if (!edge || !ids.has(edge.runId) || !ids.has(edge.prerequisiteRunId)) return null;
+    const { runId, prerequisiteRunId } = edge;
+    const dependents = outgoing.get(prerequisiteRunId) ?? new Set<string>();
+    if (dependents.has(runId)) return null;
+    dependents.add(runId);
+    outgoing.set(prerequisiteRunId, dependents);
+    incoming.set(runId, incoming.get(runId)! + 1);
+    dependencies.push({ runId, prerequisiteRunId });
+  }
+  const ready = [...ids].filter(id => incoming.get(id) === 0);
+  for (let i = 0; i < ready.length; i++) {
+    for (const dependent of outgoing.get(ready[i]) ?? []) {
+      const remaining = incoming.get(dependent)! - 1;
+      incoming.set(dependent, remaining);
+      if (remaining === 0) ready.push(dependent);
+    }
+  }
+  return ready.length === ids.size ? dependencies : null;
+}
+
+export function attachRelations(model: UnifiedRunWorkspaceModel, rows: SourceRecord[]): UnifiedRunWorkspaceModel {
   if (model.mode !== "LIVE" || model.projectionStatus !== "AVAILABLE") return model;
   const index = buildTaskRunIndexV2(rows);
-  const matches: SourceRecord[] = [];
-  for (const task of index.keys()) {
+  const matches: UnifiedRunWorkspaceModel[] = [];
+  for (const [task, revisions] of index) {
     const resolved = resolveFromIndex(index, task);
-    if (resolved.status !== "RESOLVED" || !resolved.rootRunIds.includes(model.runId)) continue;
-    matches.push(...rows.filter(r => r.taskRef === task && r.relationRevisionId === resolved.relationRevisionId));
+    if (resolved.status !== "RESOLVED") continue;
+    for (const row of revisions) {
+      if (row.relationRevisionId !== resolved.relationRevisionId) continue;
+      const ids = new Set<string>();
+      let hierarchy = null;
+      if (row.hierarchy && resolved.rootRunIds.includes(row.hierarchy.id)) {
+        try {
+          hierarchy = cleanTree(row.hierarchy, null, ids);
+        } catch {
+          ids.clear();
+        }
+      }
+      if (!resolved.rootRunIds.includes(model.runId) && !ids.has(model.runId)) continue;
+      const observedTree = ids.has(model.runId) ? hierarchy : null;
+      matches.push({
+        ...model,
+        taskRef: task,
+        relationRevisionId: row.relationRevisionId,
+        hierarchy: observedTree,
+        relationDependencies: observedTree ? readDependencies(row.dependencies, ids) : null,
+      });
+    }
   }
-  if (matches.length !== 1) return model;
-  const row = matches[0];
-  const linked = { ...model, taskRef: row.taskRef, relationRevisionId: row.relationRevisionId };
-  if (row.hierarchy?.id !== model.runId) return linked;
-  try {
-    return {...linked, hierarchy: cleanTree(row.hierarchy, null, new Set())};
-  } catch { return {...linked, hierarchy:null}; }
+  return matches.length === 1 ? matches[0] : model;
 }

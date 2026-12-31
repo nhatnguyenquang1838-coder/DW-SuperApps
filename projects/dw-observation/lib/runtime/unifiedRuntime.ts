@@ -60,10 +60,16 @@ export interface UnifiedRuntimeEdge {
   state: "SATISFIED" | "BLOCKING" | "UNKNOWN";
 }
 
+export interface RunDependency {
+  runId: string;
+  prerequisiteRunId: string;
+}
+
 export interface UnifiedRunWorkspaceModel {
   runId: string;
   taskRef: string | null;
   relationRevisionId?: string;
+  relationDependencies?: RunDependency[] | null;
   mode: WorkspaceMode;
   status: string;
   /** Reducer-derived facts; catalog values never populate observed state. */
