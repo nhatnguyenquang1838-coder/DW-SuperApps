@@ -91,6 +91,7 @@ describe("DWO status guidance", () => {
     const { rerender } = render(<RunStatusAxes projectionSync="DEGRADED" view="REPLAY" qualification={drifted} />);
     expect(screen.getByTestId("axis-qualification")).toHaveTextContent("DRIFTED");
     expect(screen.getByTestId("axis-qualification")).toHaveTextContent(/receipt does not match the current subject/i);
+    expect(screen.getByTestId("axis-qualification")).toHaveTextContent("Current subject");
     expect(screen.getByTestId("axis-projection-sync")).toHaveTextContent(/Projection data is delayed or incomplete/i);
     expect(screen.getByTestId("axis-view")).toHaveTextContent(/Showing a selected historical view/i);
 
