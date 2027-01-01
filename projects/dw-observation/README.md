@@ -40,3 +40,27 @@ fixtures/
   run_scrum555_m0.json     # golden event stream
   projection_scrum555_m0.json  # golden expected projection
 ```
+
+
+## Read GWC Q0 qualification
+
+The GWC Q0 bridge imports a verified L3 receipt into the DWO SQLite receipt
+store and serves qualification on loopback. Run both commands from this
+project with `SUPABASE_URL` and `SUPABASE_READ_PUBLISHABLE_KEY` set to the DWO
+read source. The import requires a clean checkout of the certified GWC commit
+with its Python dependencies available.
+
+```sh
+python -m dw_observation.qualification_gwc_q0 import \
+  --store /path/to/qualification.sqlite --run-id RUN_ID --repository OWNER/GWC \
+  --bundle /path/to/q0-evidence --decision /path/to/g5-controller-decision.json \
+  --gwc-root /path/to/gwc --dwo-sha EXACT_DWO_TARGET_SHA
+
+python -m dw_observation.qualification_gwc_q0 serve \
+  --store /path/to/qualification.sqlite --run-id RUN_ID --repository OWNER/GWC
+```
+
+Set `DWO_QUALIFICATION_READ_URL` on the DWO server to the loopback URL printed
+by the bridge. The import matches the current projection against the verified
+decision. The read service returns `DRIFTED` if the stored receipt and current
+Run subject diverge.
