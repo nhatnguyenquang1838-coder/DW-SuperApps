@@ -15,15 +15,24 @@ function relation(r: SourceRecord) {
     && /^sha256:[a-f0-9]{64}$/.test(r.sourceDigest);
 }
 
+export type RelationSourceStatus = "UNCONFIGURED" | "UNAVAILABLE" | "AVAILABLE";
+
 // Read only the server-configured export. No path or URL comes from the browser.
-export async function readRealRelations(): Promise<SourceRecord[]> {
+export async function readRealRelationSource(): Promise<{ status: RelationSourceStatus; rows: SourceRecord[] }> {
   const path = process.env.DWO_TASK_RELATIONS_PATH;
-  if (!path || !isAbsolute(path)) return [];
+  if (!path || !isAbsolute(path)) return { status: "UNCONFIGURED", rows: [] };
   try {
     const rows: SourceRecord[] = (await readFile(path, "utf8")).split(/\r?\n/)
       .filter(line => line.trim()).map(line => JSON.parse(line));
-    return rows.every(relation) ? rows : [];
-  } catch { return []; }
+    if (rows.every(relation)) return { status: "AVAILABLE", rows };
+  } catch {
+    return { status: "UNAVAILABLE", rows: [] };
+  }
+  return { status: "UNAVAILABLE", rows: [] };
+}
+
+export async function readRealRelations(): Promise<SourceRecord[]> {
+  return (await readRealRelationSource()).rows;
 }
 
 // Project explicit parent links only. Strip all unrecognized fields before rendering.
