@@ -57,7 +57,7 @@ export default function RunStatusAxes({
             : qualificationGuidance[qualification.status]}</span>
         {qualification.sourceRepository || qualification.sourceSha || qualification.durablePosition ? (
           <div className={styles.provenance} aria-label="Qualification provenance">
-            <span className={styles.provenanceLabel}>Receipt source</span>
+            <span className={styles.provenanceLabel}>{qualification.status === "QUALIFIED" ? "Receipt source" : "Current subject"}</span>
             <code>{qualification.sourceRepository ?? "Unknown repository"}</code>
             <code>{qualification.sourceSha ?? "Unknown source revision"}</code>
             <code>{qualification.durablePosition ?? "Unknown durable position"}</code>
