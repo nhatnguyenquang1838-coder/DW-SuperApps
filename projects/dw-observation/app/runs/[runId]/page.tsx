@@ -1,3 +1,4 @@
+import { readProjectionTip } from "@/lib/dwo/projectionTip";
 import { readTestAttempts } from "@/lib/dwo/testAttempts";
 // Server Component (Next.js App Router) — UnifiedRunWorkspace shell.
 //
@@ -61,6 +62,10 @@ export default async function RunDetailPage({
     byOrdinal
   );
 
+  const storedTip = dataSource === "real" && model.mode === "LIVE" &&
+    model.projectionStatus === "AVAILABLE" && model.observedOrdinal !== undefined
+    ? await readProjectionTip(model.runId, model.observedOrdinal)
+    : null;
   const qualificationProjection: QualificationProjection = fixtureMode
     ? fixtureReceiptToProjection(
         params.runId,
@@ -92,6 +97,15 @@ export default async function RunDetailPage({
             task: <strong>{model.taskRef ?? '—'}</strong>
           </span>
         </div>
+      )}
+      {storedTip && (
+        <Link
+          className="inline-block rounded border px-3 py-1.5 text-sm"
+          href={`/runs/${encodeURIComponent(model.runId)}?mode=replay&ordinal=${storedTip.ordinal}`}
+          data-testid="open-stored-projection-position"
+        >
+          Replay stored position {storedTip.ordinal} (sequence {storedTip.sequence})
+        </Link>
       )}
       {recursive ? <RecursiveFixturePlayback model={model} events={scenarioEvents}
         milestones={recursiveScenario.milestones} initialCursor={replaySeq ?? recursiveScenario.initialPrefixCursor} /> : dataSource === "real" && model.mode === "LIVE" ? (
