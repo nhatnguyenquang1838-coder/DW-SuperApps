@@ -52,6 +52,7 @@ describe("LoginPage (/login)", () => {
       expect(signIn).toHaveBeenCalledWith("user@example.com", " test ");
       expect((await screen.findByRole("alert")).textContent).toBe(message);
       expect(screen.getByLabelText(/password/i)).toHaveValue("");
+      expect(screen.getByLabelText(/password/i)).not.toHaveAttribute("placeholder");
       expect(screen.getByLabelText(/password/i)).toHaveFocus();
       expect(screen.getByRole("button").hasAttribute("disabled")).toBe(false);
     });

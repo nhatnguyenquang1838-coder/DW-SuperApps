@@ -41,8 +41,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-lg border border-edge p-8">
+    <div className="flex items-center justify-center py-4 sm:min-h-[70vh] sm:px-4">
+      <div className="w-full max-w-md rounded-lg border border-edge p-5 sm:p-8">
         <h1 className="text-2xl font-semibold mb-2">DW Run Observatory</h1>
         <p className="text-sm text-muted mb-6">Sign in to your account</p>
         <form aria-label="Sign in" aria-busy={isSubmitting} data-testid="login-form" onSubmit={handleSubmit} className="space-y-4">
@@ -86,7 +86,6 @@ export default function LoginPage() {
                 if (errors.password) setErrors({ ...errors, password: undefined });
               }}
               className="w-full rounded border border-edge bg-transparent px-3 py-2 text-sm"
-              placeholder="••••••••"
             />
             {errors.password && (
               <p id="password-error" role="alert" className="mt-1 text-xs text-red-400">{errors.password}</p>
