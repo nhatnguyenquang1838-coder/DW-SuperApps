@@ -31,6 +31,12 @@ describe("LoginPage (/login)", () => {
     fireEvent.submit(screen.getByTestId("login-form"));
     expect(screen.getByText("Email is required")).toBeTruthy();
     expect(screen.getByText("Password is required")).toBeTruthy();
+    expect(screen.getByLabelText(/email/i)).toHaveFocus();
+    expect(screen.getByLabelText(/email/i)).toHaveAccessibleDescription("Email is required");
+    fireEvent.change(screen.getByLabelText(/email/i), {target: {value: "user@example.com"}});
+    expect(screen.getByLabelText(/email/i)).toHaveAttribute("aria-invalid", "false");
+    fireEvent.submit(screen.getByTestId("login-form"));
+    expect(screen.getByLabelText(/password/i)).toHaveFocus();
   });
 
 
@@ -42,8 +48,11 @@ describe("LoginPage (/login)", () => {
       fireEvent.change(screen.getByLabelText(/password/i), {target: {value: " test "}});
       fireEvent.submit(screen.getByTestId("login-form"));
       expect(screen.getByRole("button", {name: "Signing in..."}).hasAttribute("disabled")).toBe(true);
+      expect(screen.getByTestId("login-form")).toHaveAttribute("aria-busy", "true");
       expect(signIn).toHaveBeenCalledWith("user@example.com", " test ");
       expect((await screen.findByRole("alert")).textContent).toBe(message);
+      expect(screen.getByLabelText(/password/i)).toHaveValue("");
+      expect(screen.getByLabelText(/password/i)).toHaveFocus();
       expect(screen.getByRole("button").hasAttribute("disabled")).toBe(false);
     });
 });
