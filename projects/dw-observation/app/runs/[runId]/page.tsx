@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/dwo/session";
 import { readTestAttempts } from "@/lib/dwo/testAttempts";
 // Server Component (Next.js App Router) — UnifiedRunWorkspace shell.
 //
@@ -39,6 +40,7 @@ export default async function RunDetailPage({
   params: { runId: string };
   searchParams: { mode?: string; seq?: string; ordinal?: string };
 }) {
+  await requireSession();
   const fixtureMode = isLocalFixturePreview();
   const dataSource =
     fixtureMode ? "fixture"

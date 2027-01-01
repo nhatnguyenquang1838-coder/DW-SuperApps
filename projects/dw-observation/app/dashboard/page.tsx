@@ -1,9 +1,11 @@
+import { requireSession } from "@/lib/dwo/session";
 // Server component: Dashboard and every other route share the request selection.
 import Dashboard from '@/components/dwo/Dashboard';
 import { readDashboardProjection } from '@/lib/dashboard/readDashboardProjection';
 import { getRequestDataSource } from '@/lib/dwo/requestDataSource';
 
 export default async function DashboardPage() {
+  await requireSession();
   const source = getRequestDataSource();
   const projection = source === 'fixture'
     ? (await import('@/lib/dwo/previewDashboard')).readPreviewDashboardProjection()
