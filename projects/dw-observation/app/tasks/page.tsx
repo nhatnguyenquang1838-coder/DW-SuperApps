@@ -55,6 +55,7 @@ export default async function TasksPage() {
   const sourceMessage = {
     UNCONFIGURED: "Task source unavailable. Configure a topology export to list tasks.",
     UNAVAILABLE: "Task source unavailable. Check the configured topology export.",
+    INVALID: "Task source unavailable. The topology export is invalid.",
     AVAILABLE: "The topology export has no task relations.",
   }[source.status];
   const sourceAvailable = summaries.length > 0;
