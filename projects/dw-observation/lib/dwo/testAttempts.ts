@@ -94,7 +94,11 @@ export async function readTestAttempts(model: UnifiedRunWorkspaceModel): Promise
   if (model.projectionStatus !== "AVAILABLE") return [];
   try {
     if (!path && process.env.DWO_TEST_ATTEMPTS_JSON) {
-      const bundle = JSON.parse(process.env.DWO_TEST_ATTEMPTS_JSON);
+      const input = JSON.parse(process.env.DWO_TEST_ATTEMPTS_JSON);
+      const matches = (Array.isArray(input) ? input : [input]).filter(item =>
+        item?.admissionDigest === model.admissionDigest);
+      if (matches.length !== 1) return [];
+      const bundle = matches[0];
       if (!model.admissionDigest || bundle.admissionDigest !== model.admissionDigest ||
           !model.sourceDigest || bundle.sourceDigest !== model.sourceDigest ||
           !model.observedOrdinal || bundle.observedOrdinal !== model.observedOrdinal) return [];

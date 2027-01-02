@@ -10,7 +10,7 @@ import { requireSession } from "@/lib/dwo/session";
 // When the real source is unavailable, FAIL CLOSED: UNAVAILABLE,
 // never an empty list masquerading as healthy.
 
-import { readRealRelations } from "@/lib/dwo/realRelations";
+import { readRealRelationSource } from "@/lib/dwo/realRelations";
 import { readRealSummaries } from "@/lib/taskRead";
 import { isLocalFixturePreview } from "@/lib/dwo/requestDataSource";
 import type { TaskResolutionStatus } from "@/lib/taskTypes";
@@ -50,7 +50,14 @@ export default async function TasksPage() {
     return DevTasksPage();
   }
 
-  const summaries = await readRealSummaries(await readRealRelations());
+  const source = await readRealRelationSource();
+  const summaries = await readRealSummaries(source.rows);
+  const sourceMessage = {
+    UNCONFIGURED: "Task source unavailable. Configure a topology export to list tasks.",
+    UNAVAILABLE: "Task source unavailable. Check the configured topology export.",
+    INVALID: "Task source unavailable. The topology export is invalid.",
+    AVAILABLE: "The topology export has no task relations.",
+  }[source.status];
   const sourceAvailable = summaries.length > 0;
 
   return (
@@ -84,7 +91,7 @@ export default async function TasksPage() {
               color: "var(--dwo-color-state-amber)",
             }}
           >
-            Task source unavailable — real source not yet connected.
+            {sourceMessage}
             No fixture data shown in real mode.
           </div>
         ) : (

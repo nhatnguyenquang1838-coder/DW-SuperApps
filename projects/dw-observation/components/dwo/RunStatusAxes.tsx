@@ -52,12 +52,14 @@ export default function RunStatusAxes({
         <strong className={`dwo-status-axis-value ${styles.value}`} data-status={qualification.status}>{qualification.status}</strong>
         <span className={styles.guidance}>{qualification.status === "QUALIFIED" && qualification.graphVersion === "dwo.gwc-admission-g0-g2/1"
           ? "Verified G0 through entry to G2 only. No release approval."
+          : qualification.status === "QUALIFIED" && qualification.graphVersion === "dwo.gwc-q0-l3-accepted/1"
+            ? "Accepted Q0 L3 from sandbox. Hosted replay only. No release approval."
           : qualification.reasonCode === "HISTORICAL_RECEIPT_NOT_BOUND"
             ? "No receipt is bound to this replay position."
             : qualificationGuidance[qualification.status]}</span>
         {qualification.sourceRepository || qualification.sourceSha || qualification.durablePosition ? (
           <div className={styles.provenance} aria-label="Qualification provenance">
-            <span className={styles.provenanceLabel}>Receipt source</span>
+            <span className={styles.provenanceLabel}>{qualification.status === "QUALIFIED" ? "Receipt source" : "Current subject"}</span>
             <code>{qualification.sourceRepository ?? "Unknown repository"}</code>
             <code>{qualification.sourceSha ?? "Unknown source revision"}</code>
             <code>{qualification.durablePosition ?? "Unknown durable position"}</code>

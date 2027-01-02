@@ -12,10 +12,10 @@ const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(valu
 // Same ordered scalar fields as scripts/verify_gwc_prefix.py. No raw events
 // or native artifacts are forwarded to the client.
 export function admissionHistoryDigest(rows: Record<string, unknown>[]) {
-  if (rows.length !== 3) return;
+  if (![3, 6, 8].includes(rows.length)) return;
   for (const row of rows) {
     const profile = row.lifecycle_profile as { id?: string; version?: number } | null;
-    if (row.read_only_projection !== true || profile?.id !== "gwc.universal-run.v2" ||
+    if (row.source_system !== "gwc" || row.read_only_projection !== true || profile?.id !== "gwc.universal-run.v2" ||
         profile.version !== 2 || Object.keys(profile).length !== 2) return;
   }
   return "sha256:" + hash(rows.map(r => [
@@ -25,17 +25,47 @@ export function admissionHistoryDigest(rows: Record<string, unknown>[]) {
   ]));
 }
 
+// Only the trusted offline verifier can provision this server-side export.
+// The checksum detects corruption. It does not establish publisher identity.
+function acceptedQ0(raw: string, model: UnifiedRunWorkspaceModel) {
+  const { payload, checksum } = JSON.parse(raw);
+  if (payload?.projection?.run_id !== model.runId) return;
+  const invalid = () => unknownQualificationProjection(model.runId, "INVALID_Q0_EXPORT");
+  if (hash(payload) !== checksum || !/^[0-9a-f]{40}$/.test(payload.build) ||
+      payload.build !== process.env.DWO_BUILD_SHA) return invalid();
+  const projection = parseQualificationProjection(payload.projection);
+  const refs = projection.evidenceRefs;
+  if (projection.status !== "QUALIFIED" || projection.graphVersion !== "dwo.gwc-q0-l3-accepted/1" ||
+      projection.sourceRepository !== "nhatnguyenquang1838-coder/gwc" || refs.length !== 4 ||
+      !["l3", "matrix", "acceptance", "history"].every(k =>
+        refs.some(r => new RegExp("^gwc:" + k + ":sha256:[a-f0-9]{64}$").test(r)))) return invalid();
+  if (model.currentSequence !== 8 || model.gate !== "UR.G6" || model.gateState !== "PASSED" ||
+      model.typedNext !== "TERMINAL" || !model.sourceDigest || !model.observedOrdinal ||
+      model.sourceSha !== projection.sourceSha ||
+      projection.durablePosition !== "projection_ordinal=" + model.observedOrdinal + "@" + model.sourceDigest ||
+      !refs.includes("gwc:history:" + model.admissionDigest)) {
+    return { ...unknownQualificationProjection(model.runId, "Q0_HISTORY_CHANGED"), status: "DRIFTED" as const };
+  }
+  return projection;
+}
+
 // Trust boundary: an operator-provisioned canonical receipt from the offline
 // verifier. Digests check integrity and binding, not publisher identity.
 export async function readWorkspaceQualification(model: UnifiedRunWorkspaceModel) {
   const raw = process.env.DWO_ADMISSION_RECEIPT;
   const { runId } = model;
-  if (!raw || process.env.DWO_QUALIFICATION_READ_URL?.trim()) return readQualificationProjection(runId);
+  const q0 = process.env.DWO_Q0_PROJECTION;
+  if ((!raw && !q0) || process.env.DWO_QUALIFICATION_READ_URL?.trim()) return readQualificationProjection(runId);
   const unknown = (reason: string) => unknownQualificationProjection(runId, reason);
   if (model.mode !== "LIVE" || !model.canonicalHistoryAvailable ||
       model.projectionStatus !== "AVAILABLE" || model.projectionSyncState === "GAP" ||
       model.projectionSyncState === "DEGRADED") return unknown("INCOMPLETE_HISTORY");
   try {
+    if (q0) {
+      const result = acceptedQ0(q0, model);
+      if (result) return result;
+    }
+    if (!raw) return unknown("NO_MATCHING_RECEIPT");
     const { receipt_id, receipt_digest, ...body } = JSON.parse(raw);
     const { subject, subject_digest, graph_version, evidence_refs } = body;
     if (subject.dwo_run_id !== runId) return unknown("NO_MATCHING_RECEIPT");
