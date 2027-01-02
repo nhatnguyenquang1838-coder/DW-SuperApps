@@ -158,6 +158,7 @@ export async function realRuntimeAdapter(
     projectionStatus: detail.projectionStatus,
     // A server snapshot has no transport readiness evidence.
     projectionSyncState: history.degraded ? "DEGRADED" : inconsistent || !tip ? "GAP" : "SYNCING",
+    admissionDigest: detail.admissionDigest,
     observedOrdinal: tip?.projection_ordinal,
     replayOrdinals: navigationOrdinals(stream),
     sourceDigest: readLifecycle((latest ?? tip)?.source_digest),

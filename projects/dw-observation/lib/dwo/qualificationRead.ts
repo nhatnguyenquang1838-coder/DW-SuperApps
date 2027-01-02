@@ -47,6 +47,7 @@ export async function readQualificationProjection(
       method: "GET",
       headers: { accept: "application/json" },
       cache: "no-store",
+      signal: AbortSignal.timeout(6000),
     });
     if (!response.ok) {
       return unknownQualificationProjection(runId, "QUALIFICATION_READ_UNAVAILABLE");

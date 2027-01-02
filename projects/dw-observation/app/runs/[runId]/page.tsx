@@ -22,7 +22,7 @@ import CurrentRunWorkspace from "@/components/dwo/CurrentRunWorkspace";
 import UnifiedRunWorkspace from "@/components/dwo/UnifiedRunWorkspace";
 import { buildWorkspaceModel } from "@/lib/runtime/buildWorkspaceModel";
 import { isLocalFixturePreview } from "@/lib/dwo/requestDataSource";
-import { readQualificationProjection } from "@/lib/dwo/qualificationRead";
+import { readWorkspaceQualification } from "@/lib/dwo/admission";
 import { loadFixtureQualificationReceipt, fixtureReceiptToProjection } from "@/lib/dwo/fixtureQualification";
 import { deriveCurrentFixtureSubjectDigest } from "@/lib/dwo/currentFixtureSubject";
 import { createFixtureReplaySession } from "@/lib/dwo/fixtureReplaySession";
@@ -71,7 +71,7 @@ export default async function RunDetailPage({
       )
     : model.mode === "REPLAY"
       ? unknownQualificationProjection(params.runId, "HISTORICAL_RECEIPT_NOT_BOUND")
-      : await readQualificationProjection(params.runId);
+      : await readWorkspaceQualification(model);
   const fixtureReplay = fixtureMode ? createFixtureReplaySession(params.runId) : null;
   const recursive = fixtureMode && params.runId === recursiveScenario.rootRunId;
   const scenarioEvents = recursive
@@ -96,8 +96,8 @@ export default async function RunDetailPage({
         </div>
       )}
       {recursive ? <RecursiveFixturePlayback model={model} events={scenarioEvents}
-        milestones={recursiveScenario.milestones} initialCursor={replaySeq ?? recursiveScenario.initialPrefixCursor} /> : dataSource === "real" && model.mode === "LIVE" ? (
-        <CurrentRunWorkspace key={model.runId} attempts={await readTestAttempts(model)} initial={model} qualification={qualificationProjection} />
+        milestones={recursiveScenario.milestones} initialCursor={replaySeq ?? recursiveScenario.initialPrefixCursor} /> : dataSource === "real" && (model.mode === "LIVE" || (model.mode === "REPLAY" && model.projectionStatus === "AVAILABLE")) ? (
+        <CurrentRunWorkspace key={JSON.stringify([model.runId, model.mode, model.observedOrdinal])} attempts={await readTestAttempts(model)} initial={model} qualification={qualificationProjection} />
       ) : <UnifiedRunWorkspace
         model={model}
         qualificationProjection={qualificationProjection}
