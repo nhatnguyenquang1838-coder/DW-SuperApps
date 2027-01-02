@@ -70,3 +70,13 @@ it("waits for durable catch-up after a missed frame and rechecks on reconnect", 
   view.unmount();
   expect(transport.remove).toHaveBeenCalledTimes(1);
 });
+it("keeps replay pinned while reconciling the current stream", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL","https://example.invalid");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY","test");
+  vi.stubGlobal("fetch",vi.fn(async () => ({ok:true,json:async()=>({
+    model:{...initial, observedOrdinal:103}, qualification, attempts:[],
+  })})));
+  render(<CurrentRunWorkspace initial={{...initial,mode:"REPLAY"}} attempts={[]} qualification={qualification} />);
+  act(() => transport.status("SUBSCRIBED"));
+  await waitFor(() => expect(state()).toBe("LIVE/101"));
+});

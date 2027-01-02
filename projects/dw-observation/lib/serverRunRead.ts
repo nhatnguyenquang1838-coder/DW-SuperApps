@@ -24,6 +24,7 @@
 //     we never synthesize canonical history.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { admissionHistoryDigest } from "./dwo/admission";
 import type { ProjectionEvent } from "@/lib/live";
 import { mapRowToProjectionEvent } from "@/lib/postgresEventStore";
 
@@ -80,6 +81,7 @@ export interface ServerRunListResult {
 }
 
 export interface ServerRunDetailResult {
+  admissionDigest?: string;
   degraded: boolean;
   backend: "supabase_publishable" | "none";
   run: Row | null;
@@ -208,6 +210,7 @@ export async function readServerRunDetail(
     gates,
     nodes,
     events,
+    admissionDigest: admissionHistoryDigest(rows),
     canonicalHistoryAvailable,
     projectionStatus: canonicalHistoryAvailable
       ? "AVAILABLE"

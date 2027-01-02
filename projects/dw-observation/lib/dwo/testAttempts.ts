@@ -91,8 +91,16 @@ export function selectAttempts(data: unknown, run: UnifiedRunWorkspaceModel, bui
 
 export async function readTestAttempts(model: UnifiedRunWorkspaceModel): Promise<TestAttempt[]> {
   const path = process.env.DWO_TEST_ATTEMPTS_PATH;
-  if (!path || !isAbsolute(path) || model.projectionStatus !== "AVAILABLE") return [];
+  if (model.projectionStatus !== "AVAILABLE") return [];
   try {
+    if (!path && process.env.DWO_TEST_ATTEMPTS_JSON) {
+      const bundle = JSON.parse(process.env.DWO_TEST_ATTEMPTS_JSON);
+      if (!model.admissionDigest || bundle.admissionDigest !== model.admissionDigest ||
+          !model.sourceDigest || bundle.sourceDigest !== model.sourceDigest ||
+          !model.observedOrdinal || bundle.observedOrdinal !== model.observedOrdinal) return [];
+      return selectAttempts(bundle.rows, model, process.env.DWO_BUILD_SHA);
+    }
+    if (!path || !isAbsolute(path)) return [];
     const rows = (await readFile(path,"utf8")).split(/\r?\n/).filter(s=>s.trim()).map(s=>JSON.parse(s));
     return selectAttempts(rows, model, process.env.DWO_BUILD_SHA);
   } catch { return []; }

@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/dwo/session";
 // Server Component — Run Replay redirect (compatibility deep-link only).
 //
 // Legacy /runs/[runId]/replay redirects to the canonical route:
@@ -16,6 +17,7 @@ export default async function RunReplayRedirect({
 }: {
   params: { runId: string };
 }) {
+  await requireSession();
   if (isLocalFixturePreview()) {
     if (params.runId === recursiveScenario.rootRunId) {
       const { default: RunDetailPage } = await import('@/app/runs/[runId]/page');

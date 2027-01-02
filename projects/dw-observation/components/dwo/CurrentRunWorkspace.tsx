@@ -25,7 +25,10 @@ export default function CurrentRunWorkspace({ initial, qualification, attempts }
     let required = initial.observedOrdinal ?? 0;
     let revision = 0;
     let reading = false;
-    const controller = new AbortController();
+    let active: AbortController | undefined;
+    const deadline = setTimeout(() => {
+      if (!disposed && !connected) setSync("DEGRADED");
+    }, 10000);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     // Broadcast only invalidates the snapshot. Never use its body as a verdict.
@@ -34,6 +37,9 @@ export default function CurrentRunWorkspace({ initial, qualification, attempts }
       const ticket = ++revision;
       if (reading) return;
       reading = true;
+      const controller = new AbortController();
+      active = controller;
+      const timeout = setTimeout(() => controller.abort(), 12000);
       try {
         const response = await fetch("/api/dwo/runs/" + encodeURIComponent(runId) + "/snapshot", {
           cache: "no-store", signal: controller.signal,
@@ -45,12 +51,14 @@ export default function CurrentRunWorkspace({ initial, qualification, attempts }
         const state = workspaceSync(next.model, connected, required);
         if (state !== "GAP" && (next.model.observedOrdinal ?? 0) >= required) {
           required = next.model.observedOrdinal ?? required;
-          setSnapshot(next);
+          if (initial.mode === "LIVE") setSnapshot(next);
         }
         setSync(state);
       } catch {
         if (!disposed && ticket === revision) setSync("DEGRADED");
       } finally {
+        clearTimeout(timeout);
+        active = undefined;
         reading = false;
         if (!disposed && ticket !== revision) void refresh();
       }
@@ -76,11 +84,12 @@ export default function CurrentRunWorkspace({ initial, qualification, attempts }
     const poll = setInterval(() => { if (!reading) void refresh(); }, 15000);
     return () => {
       disposed = true;
-      controller.abort();
+      clearTimeout(deadline);
+      active?.abort();
       clearInterval(poll);
       if (client && channel) void client.removeChannel(channel);
     };
-  }, [runId, initial.observedOrdinal]);
+  }, [runId, initial.mode, initial.observedOrdinal]);
 
   return <>
     <TestAttempts rows={snapshot.attempts} />

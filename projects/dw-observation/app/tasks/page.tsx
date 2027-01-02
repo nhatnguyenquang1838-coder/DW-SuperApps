@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/dwo/session";
 // Server Component — Task-first entry point.
 //
 // /tasks lists all known tasks from the canonical task gateway.
@@ -41,6 +42,7 @@ const statusStyle: Record<
 };
 
 export default async function TasksPage() {
+  await requireSession();
   // Explicit local fixture mode is a preview only. Production and default mode
   // remain on the real adapter and fail closed when no live source exists.
   if (isLocalFixturePreview()) {

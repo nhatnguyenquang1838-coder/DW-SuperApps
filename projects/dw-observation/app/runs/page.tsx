@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/dwo/session";
 // Server Component (Next.js App Router) — Run Explorer.
 //
 // REAL mode: reads `runs` through the publishable/RLS-compatible server path
@@ -25,6 +26,7 @@ type ListItem = {
 };
 
 export default async function RunsPage() {
+  await requireSession();
   if (isLocalFixturePreview()) {
     const { PREVIEW_FIXTURE_CATALOG: FIXTURE_CATALOG } = await import('@/lib/dwo/fixturePreviewCatalog');
     const { default: FixtureWorkShowcase } = await import('@/components/dwo/FixtureWorkShowcase');

@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/dwo/session";
 // Server Component — Task → Root runs navigation.
 //
 // /tasks/[taskId]/runs lists the root runs for a given task, resolved through
@@ -24,6 +25,7 @@ type TaskRunSummary = {
 };
 
 export default async function TaskRunsPage({ params }: { params: { taskId: string } }) {
+  await requireSession();
   if (isLocalFixturePreview()) {
     const { default: DevTaskRunsPage } = await import('@/app/dev/tasks/[taskId]/runs/page');
     return DevTaskRunsPage({ params });

@@ -1,3 +1,6 @@
+import { signOut } from "./login/actions";
+import { hasSession } from "@/lib/dwo/session";
+import { authRequired } from "@/lib/dwo/auth";
 import type { Metadata } from "next";
 import TopNavigation from "@/components/dwo/TopNavigation";
 import "./globals.css";
@@ -9,7 +12,7 @@ export const metadata: Metadata = {
   description: "Read-only historical view of DW SuperApps run projections (DWO v2).",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -30,6 +33,11 @@ export default function RootLayout({
           <div className="mx-auto max-w-5xl px-6">
             <DataSourceSelector source={getRequestDataSource()} fixtureAllowed={process.env.NODE_ENV !== 'production'} />
           </div>
+          {authRequired() && await hasSession() && (
+            <form action={signOut} className="mx-auto max-w-5xl px-6 text-right">
+              <button type="submit" className="underline">Sign out</button>
+            </form>
+          )}
           <main className="mx-auto max-w-5xl px-6 py-6">{children}</main>
         </div>
       </body>

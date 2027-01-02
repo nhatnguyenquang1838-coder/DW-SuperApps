@@ -32,7 +32,7 @@ export default function RunStatusAxes({
   qualification: QualificationProjection;
 }) {
   const viewGuidance = view === "REPLAY"
-    ? "Showing a selected historical view."
+    ? "Showing a selected historical view. Sync tracks the current stream."
     : "Showing the current available view; this does not certify semantic qualification.";
 
   return (
@@ -50,7 +50,11 @@ export default function RunStatusAxes({
       <div className={`dwo-status-axis dwo-status-axis--qualification ${styles.axis}`} data-axis="semantic-qualification" data-value={qualification.status} data-testid="axis-qualification">
         <span className={`dwo-status-axis-label ${styles.label}`}>Semantic Qualification</span>
         <strong className={`dwo-status-axis-value ${styles.value}`} data-status={qualification.status}>{qualification.status}</strong>
-        <span className={styles.guidance}>{qualificationGuidance[qualification.status]}</span>
+        <span className={styles.guidance}>{qualification.status === "QUALIFIED" && qualification.graphVersion === "dwo.gwc-admission-g0-g2/1"
+          ? "Verified G0 through entry to G2 only. No release approval."
+          : qualification.reasonCode === "HISTORICAL_RECEIPT_NOT_BOUND"
+            ? "No receipt is bound to this replay position."
+            : qualificationGuidance[qualification.status]}</span>
         {qualification.sourceRepository || qualification.sourceSha || qualification.durablePosition ? (
           <div className={styles.provenance} aria-label="Qualification provenance">
             <span className={styles.provenanceLabel}>Receipt source</span>

@@ -127,7 +127,7 @@ export default function RuntimeGraphCanvas({
           active: state === "active",
           selected: selection.kind === "node" && selection.id === n.id,
           boundary: n.boundary,
-          onOpen: (path: string, kind: string) => onOpenArtifact(path, kind),
+          onOpen: onOpenArtifact,
         },
         draggable: false,
         selectable: true,
@@ -135,7 +135,7 @@ export default function RuntimeGraphCanvas({
       });
     });
     return out;
-  }, [layout, run, cursor, selection]);
+  }, [layout, run, cursor, selection, onOpenArtifact]);
 
   // Build edges: route spine + fanout, with active highlight.
   const rfEdges: RFEdge[] = useMemo(() => {
