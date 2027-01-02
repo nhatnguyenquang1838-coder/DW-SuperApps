@@ -49,7 +49,7 @@ describe('F5-2 dev task-first preview routes', () => {
         'http://localhost/dev/tasks',
         'http://localhost/dev/runs/DEV-RUN-006?mode=replay',
       ]) {
-        const response = middleware(new NextRequest(url));
+        const response = await middleware(new NextRequest(url));
         expect(response?.status).toBe(404);
       }
     } finally {
