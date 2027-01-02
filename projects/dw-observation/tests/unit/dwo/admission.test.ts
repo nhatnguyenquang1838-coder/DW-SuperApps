@@ -63,9 +63,14 @@ it("binds hosted attempts to the exact build pair and verified history", async (
   };
   vi.stubEnv("DWO_TEST_ATTEMPTS_PATH", "");
   vi.stubEnv("DWO_BUILD_SHA", build);
-  vi.stubEnv("DWO_TEST_ATTEMPTS_JSON", JSON.stringify({
+  const bundle = {
     admissionDigest: model.admissionDigest, observedOrdinal: 18, sourceDigest: model.sourceDigest, rows: [row],
-  }));
+  };
+  vi.stubEnv("DWO_TEST_ATTEMPTS_JSON", JSON.stringify([bundle, bundle]));
+  expect(await readTestAttempts(model)).toEqual([]);
+  vi.stubEnv("DWO_TEST_ATTEMPTS_JSON", JSON.stringify([{...bundle, admissionDigest:"other"}, bundle]));
+  expect(await readTestAttempts(model)).toHaveLength(1);
+  vi.stubEnv("DWO_TEST_ATTEMPTS_JSON", JSON.stringify(bundle));
   expect(await readTestAttempts(model)).toHaveLength(1);
   expect(await readTestAttempts({...model, mode: "REPLAY"})).toEqual([]);
   expect(await readTestAttempts({...model, admissionDigest: "other"})).toEqual([]);

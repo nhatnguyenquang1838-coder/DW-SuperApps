@@ -64,3 +64,29 @@ Set `DWO_QUALIFICATION_READ_URL` on the DWO server to the loopback URL printed
 by the bridge. The import matches the current projection against the verified
 decision. The read service returns `DRIFTED` if the stored receipt and current
 Run subject diverge.
+
+## Verify a hosted replay of an accepted Q0 sandbox Run
+
+Use scripts/export_accepted_q0.py from a clean GWC checkout with GWC and
+DWO on PYTHONPATH. Pass --native for the genesis and decisions 2–6,
+--bundle for the certification matrix and decision 7, --accepted for the
+sealed handoff and decision 8, and --output for an existing private folder.
+Use --dwo-sha for the exact original sandbox target and --build for the
+observer deployment SHA. These identify different roles.
+
+Without --rows the tool prepares events locally. Reconstructed intermediate
+events carry their new emission times. The final observation must match the
+original accepted event. Publication is a separate authorized operation.
+Supply --rows with the complete independent projection_events JSON array
+ordered by projection_ordinal for the observed Run. Require successful exit
+and readback before setting DWO_Q0_PROJECTION to the canonical q0.json on
+the server. The export is trusted operator input. Its checksum only detects
+corruption. DWO_BUILD_SHA must match the observer commit. A configured
+qualification read service takes precedence. No raw checkpoints are needed
+on the web server.
+
+The display verifies an accepted sandbox campaign against its observed
+history. It does not certify the observer build, grant effect authority or
+authorize release. DWO_TEST_ATTEMPTS_JSON accepts a bundle or an array of
+bundles with exactly one matching history digest. Each result still needs
+its exact Run and build pair.
